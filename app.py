@@ -8,32 +8,46 @@ from streamlit_gsheets import GSheetsConnection
 # Konfigurasi Halaman Streamlit
 st.set_page_config(page_title="Money Manager", page_icon="💰", layout="wide")
 
-# Custom CSS untuk paparan Mobile-Friendly & Profesional
+# Custom CSS untuk pengoptimuman fon Roboto, susun atur Grid 2 Kolum, dan Tajuk di Tengah
 st.markdown("""
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
     <style>
-    h1 {
-        font-size: 22px !important;
-        margin-bottom: 8px !important;
+    /* Gunakan fon Roboto untuk semua elemen */
+    html, body, [class*="css"], .stMarkdown, p, div {
+        font-family: 'Roboto', sans-serif !important;
     }
+    
+    /* Rekabentuk Tajuk Utama di Tengah & Atas */
+    .header-title {
+        text-align: center !important;
+        font-size: 28px !important;
+        font-weight: 700 !important;
+        color: #ffffff;
+        margin-top: -30px !important;
+        margin-bottom: 20px !important;
+    }
+    
+    /* Kad Metrik Padat & Profesional */
     .metric-container {
         background-color: #1e1e1e;
-        border-radius: 10px;
-        padding: 10px 12px;
-        margin-bottom: 8px;
+        border-radius: 8px;
+        padding: 8px 10px;
+        margin-bottom: 5px;
         border: 1px solid #333;
-        box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        box-shadow: 0 1px 3px rgba(0,0,0,0.2);
     }
     .metric-label {
-        font-size: 10px !important;
+        font-size: 9px !important;
         color: #9e9e9e;
         text-transform: uppercase;
+        font-weight: 500;
         letter-spacing: 0.5px;
     }
     .metric-value {
-        font-size: 15px !important;
+        font-size: 14px !important;
         font-weight: 700;
         color: #ffffff;
-        margin-top: 2px;
+        margin-top: 1px;
     }
     </style>
     """, unsafe_allow_html=True)
@@ -45,8 +59,9 @@ def periksa_kata_laluan():
         st.session_state["autentikasi"] = False
 
     if not st.session_state["autentikasi"]:
-        st.subheader("🔒 Money Manager Login")
-        pin_input = st.text_input("Masukkan PIN Keselamatan", type="password")
+        st.markdown('<div class="header-title">💰 Money Manager</div>', unsafe_allow_html=True)
+        st.subheader("🔒 Sila Masukkan PIN Keselamatan")
+        pin_input = st.text_input("PIN", type="password", label_visibility="collapsed")
         if st.button("Log Masuk", use_container_width=True):
             if pin_input == KATA_LALUAN_RAHSIA:
                 st.session_state["autentikasi"] = True
@@ -105,7 +120,7 @@ def save_data(df, worksheet_name):
         return True
     except Exception as e:
         if "429" in str(e) or "RESOURCE_EXHAUSTED" in str(e):
-            st.error("⚠️ Pelayan sibuk. Sila tunggu 30 saat dan cuba lagi.")
+            st.error("⚠️ Pelayan sibuk. Sila tunggu 30 saat.")
         else:
             st.error(f"Ralat: {e}")
         return False
@@ -135,10 +150,10 @@ else:
     df_income = pd.DataFrame(columns=["Tarikh", "Kategori", "Jumlah (RM)", "Nota"])
     df_expenses = pd.DataFrame(columns=["Tarikh", "Kategori", "Jumlah (RM)", "Nota"])
 
-# --- TAJUK UTAMA ---
-st.title("💰 Money Manager")
+# --- TAJUK UTAMA DI TENGAH ---
+st.markdown('<div class="header-title">💰 Money Manager</div>', unsafe_allow_html=True)
 
-# --- PENGIRAAN METRIK SEMASA ---
+# --- DASHBOARD UTAMA (GRID 2 KOLUM SEBELAH-MENYEBELAH) ---
 total_savings = pd.to_numeric(df_savings["Jumlah Simpanan (RM)"], errors="coerce").fillna(0).sum() if not df_savings.empty else 0.0
 total_debts = pd.to_numeric(df_debts["Jumlah Hutang (RM)"], errors="coerce").fillna(0).sum() if not df_debts.empty else 0.0
 net_worth = total_savings - total_debts
@@ -161,22 +176,23 @@ if not df_income.empty:
 
 aliran_tunai_bersih = pendapatan_bulan_ini - belanja_bulan_ini
 
-# --- PAPARAN KAD METRIK KOMPAK (2 BARIS X 3 KOLUM) ---
-c1, c2, c3 = st.columns(3)
-with c1:
-    st.markdown(f'<div class="metric-container"><div class="metric-label">💰 Simpanan</div><div class="metric-value">RM {total_savings:,.2f}</div></div>', unsafe_allow_html=True)
-with c2:
+# Grid Berdua Sebelah-menyebelahan
+col_left, col_right = st.columns(2)
+
+with col_left:
+    st.markdown(f'<div class="metric-container"><div class="metric-label">🏦 Simpanan</div><div class="metric-value">RM {total_savings:,.2f}</div></div>', unsafe_allow_html=True)
+with col_right:
     st.markdown(f'<div class="metric-container"><div class="metric-label">📉 Hutang</div><div class="metric-value">RM {total_debts:,.2f}</div></div>', unsafe_allow_html=True)
-with c3:
+
+with col_left:
     color_nw = "#23c14a" if net_worth >= 0 else "#ff4b4b"
     st.markdown(f'<div class="metric-container"><div class="metric-label">⚖️ Net Worth</div><div class="metric-value" style="color: {color_nw};">RM {net_worth:,.2f}</div></div>', unsafe_allow_html=True)
-
-c4, c5, c6 = st.columns(3)
-with c4:
+with col_right:
     st.markdown(f'<div class="metric-container"><div class="metric-label">💵 Pendapatan ({sekarang})</div><div class="metric-value" style="color: #4da6ff;">RM {pendapatan_bulan_ini:,.2f}</div></div>', unsafe_allow_html=True)
-with c5:
+
+with col_left:
     st.markdown(f'<div class="metric-container"><div class="metric-label">💸 Belanja ({sekarang})</div><div class="metric-value" style="color: #ffa64d;">RM {belanja_bulan_ini:,.2f}</div></div>', unsafe_allow_html=True)
-with c6:
+with col_right:
     color_cf = "#23c14a" if aliran_tunai_bersih >= 0 else "#ff4b4b"
     st.markdown(f'<div class="metric-container"><div class="metric-label">📊 Cashflow Bersih</div><div class="metric-value" style="color: {color_cf};">RM {aliran_tunai_bersih:,.2f}</div></div>', unsafe_allow_html=True)
 
@@ -187,20 +203,15 @@ baki_bajet = had_bajet_semasa - belanja_bulan_ini
 if peratus_bajet >= 100:
     st.error(f"🚨 Melebihi Bajet: {peratus_bajet:.1f}% (Terlebih: RM {abs(baki_bajet):,.2f})")
 elif peratus_bajet >= 80:
-    st.warning(f"⚠️ Hampir Had: {peratus_bajet:.1f}% (Baki Bajet: RM {baki_bajet:,.2f})")
+    st.warning(f"⚠️ Hampir Had: {peratus_bajet:.1f}% (Baki: RM {baki_bajet:,.2f})")
 else:
-    st.success(f"✅ Bajet Selamat: {peratus_bajet:.1f}% (Baki Bajet: RM {baki_bajet:,.2f})")
+    st.success(f"✅ Bajet Selamat (Baki: RM {baki_bajet:,.2f})")
 st.progress(min(peratus_bajet / 100.0, 1.0))
 
 # --- SIDEBAR: TAMBAH & KEMAS KINI ---
 st.sidebar.header("➕ Menu Pengurusan")
 menu = st.sidebar.selectbox("Pilih Tindakan", [
-    "Tambah Perbelanjaan", 
-    "Tambah Pendapatan",
-    "Urus Simpanan", 
-    "Urus Hutang", 
-    "Urus Matlamat Simpanan", 
-    "Tetapkan Had Bajet"
+    "Tambah Perbelanjaan", "Tambah Pendapatan", "Urus Simpanan", "Urus Hutang", "Urus Matlamat Simpanan", "Tetapkan Had Bajet"
 ])
 
 if menu == "Tambah Perbelanjaan":
@@ -219,14 +230,9 @@ if menu == "Tambah Perbelanjaan":
 
 elif menu == "Tambah Pendapatan":
     tarikh_inc = st.sidebar.date_input("Tarikh", datetime.date.today())
-    sumber_inc = st.sidebar.selectbox("Sumber Pendapatan", [
-        "💵 Pendapatan: Gaji", 
-        "💵 Pendapatan: Side Income", 
-        "💵 Pendapatan: Bonus / Dividen", 
-        "💵 Pendapatan: Lain-lain"
-    ])
+    sumber_inc = st.sidebar.selectbox("Sumber Pendapatan", ["💵 Pendapatan: Gaji", "💵 Pendapatan: Side Income", "💵 Pendapatan: Bonus / Dividen", "💵 Pendapatan: Lain-lain"])
     jumlah_inc = st.sidebar.number_input("Jumlah Pendapatan (RM)", min_value=0.01, step=10.0, format="%.2f")
-    nota_inc = st.sidebar.text_input("Nota", placeholder="cth: Gaji Bulan Ini")
+    nota_inc = st.sidebar.text_input("Nota", placeholder="cth: Gaji bulanan")
     
     if st.sidebar.button("💾 Simpan Pendapatan", use_container_width=True):
         new_row = pd.DataFrame([{"Tarikh": str(tarikh_inc), "Kategori": sumber_inc, "Jumlah (RM)": jumlah_inc, "Nota": nota_inc}])
@@ -336,6 +342,7 @@ with tab1:
     st.subheader("Rekod Transaksi")
     if not df_all_records.empty:
         df_all_records["Kategori"] = df_all_records["Kategori"].apply(format_kategori_ikon)
+
     edited_records = st.data_editor(
         df_all_records, 
         num_rows="dynamic", 
@@ -369,7 +376,6 @@ with tab2:
             with c_chart:
                 if not cat_sum.empty and cat_sum["Jumlah (RM)"].sum() > 0:
                     fig, ax = plt.subplots(figsize=(5, 3.8))
-                    # Buang emoji daripada label matplotlib supaya tidak keluar simbol kotak
                     clean_labels = [k.split(" ", 1)[-1] if " " in k else k for k in cat_sum["Kategori"]]
                     ax.pie(cat_sum["Jumlah (RM)"], labels=clean_labels, autopct="%1.1f%%", startangle=140, colors=plt.cm.Set3.colors)
                     ax.axis("equal")
@@ -401,6 +407,7 @@ with tab3:
             target = float(pd.to_numeric(row.get("Sasaran (RM)", 1), errors="coerce") or 1.0)
             target = max(target, 1.0)
             pct = (curr / target) * 100
+            
             status_emoji = "🎉 (TERCAPAI!)" if pct >= 100 else f"({pct:.1f}%)"
             st.write(f"**{nama_m}**: RM {curr:,.2f} / RM {target:,.2f} **{status_emoji}**")
             st.progress(min(curr / target, 1.0))
