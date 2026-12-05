@@ -47,7 +47,7 @@ st.markdown("""
 # --- FUNGSI KATA LALUAN (SISTEM PIN KESELAMATAN) ---
 def periksa_kata_laluan():
     # Mengambil kata laluan dari Secrets, jika tiada setkan default sebagai "1234"
-    KATA_LALUAN_RAHSIA = st.secrets.get("password", "1234")
+    KATA_LALUAN_RAHSIA = st.secrets.get("password", "061022")
     
     if "autentikasi" not in st.session_state:
         st.session_state["autentikasi"] = False
