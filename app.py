@@ -233,4 +233,62 @@ with tab1:
     )
     if st.button("💾 Simpan Perubahan Rekod Perbelanjaan"):
         if save_data(edited_expenses.dropna(how="all"), "Perbelanjaan"):
-            st.success("Perubahan jadual perbelanjaan telah disimpan
+            st.success("Perubahan jadual perbelanjaan telah disimpan!")
+            time.sleep(1)
+            st.rerun()
+
+with tab2:
+    if not df_expenses.empty and "Tarikh" in df_expenses.columns:
+        df_exp_an = df_expenses.copy()
+        df_exp_an["Jumlah (RM)"] = pd.to_numeric(df_exp_an["Jumlah (RM)"], errors="coerce").fillna(0)
+        df_exp_an["Bulan"] = pd.to_datetime(df_exp_an["Tarikh"], errors="coerce").dt.to_period("M").astype(str)
+        bulan_list = sorted(df_exp_an["Bulan"].dropna().unique(), reverse=True)
+
+        if len(bulan_list) > 0:
+            pilihan_bulan = st.selectbox("Pilih Bulan Analisis", bulan_list)
+            df_filtered = df_exp_an[df_exp_an["Bulan"] == pilihan_bulan]
+            jumlah_bulan_pilihan = df_filtered["Jumlah (RM)"].sum()
+
+            st.markdown(f"#### 📅 Jumlah Perbelanjaan ({pilihan_bulan}): **RM {jumlah_bulan_pilihan:,.2f}**")
+
+            cat_sum = df_filtered.groupby("Kategori")["Jumlah (RM)"].sum().reset_index().sort_values(by="Jumlah (RM)", ascending=False)
+
+            c_chart, c_table = st.columns([1.2, 1])
+            with c_chart:
+                if not cat_sum.empty and cat_sum["Jumlah (RM)"].sum() > 0:
+                    fig, ax = plt.subplots(figsize=(5, 4))
+                    ax.pie(cat_sum["Jumlah (RM)"], labels=cat_sum["Kategori"], autopct="%1.1f%%", startangle=140, colors=plt.cm.Set3.colors)
+                    ax.axis("equal")
+                    st.pyplot(fig)
+            with c_table:
+                st.dataframe(cat_sum, hide_index=True, use_container_width=True)
+        else:
+            st.info("Tiada rekod tarikh yang sah untuk dianalisis.")
+    else:
+        st.info("Sila masukkan data perbelanjaan terlebih dahulu.")
+
+with tab3:
+    st.subheader("🎯 Kemajuan Tabung Matlamat")
+    if not df_goals.empty:
+        for idx, row in df_goals.iterrows():
+            nama_m = row.get("Nama Matlamat", "Matlamat")
+            curr = float(pd.to_numeric(row.get("Semasa (RM)", 0), errors="coerce") or 0.0)
+            target = float(pd.to_numeric(row.get("Sasaran (RM)", 1), errors="coerce") or 1.0)
+            target = max(target, 1.0)
+            pct = (curr / target) * 100
+
+            status_emoji = "🎉 (TERCAPAI!)" if pct >= 100 else f"({pct:.1f}%)"
+            st.write(f"**{nama_m}**: RM {curr:,.2f} / RM {target:,.2f} **{status_emoji}**")
+            st.progress(min(curr / target, 1.0))
+        st.caption("💡 Untuk memadam matlamat yang telah tercapai, pilih 'Urus Matlamat Simpanan' di menu sebelah kiri, pilih nama matlamat tersebut dan klik 'Padam Matlamat Ini'.")
+    else:
+        st.info("Tiada matlamat simpanan lagi. Tambah di menu sebelah kiri.")
+
+with tab4:
+    c1, c2 = st.columns(2)
+    with c1:
+        st.write("### 🏦 Senarai Simpanan")
+        st.dataframe(df_savings, hide_index=True, use_container_width=True)
+    with c2:
+        st.write("### 📉 Senarai Hutang")
+        st.dataframe(df_debts, hide_index=True, use_container_width=True)
