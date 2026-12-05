@@ -1,39 +1,57 @@
 import streamlit as st
 import pandas as pd
 import datetime
+import time
 import matplotlib.pyplot as plt
 from streamlit_gsheets import GSheetsConnection
 
 st.set_page_config(page_title="Pengurus Wang Pintar PRO", page_icon="💰", layout="wide")
 
-# Sambungan ke Google Sheets
 conn = st.connection("gsheets", type=GSheetsConnection)
 
+# Gunakan cache 60 saat untuk mengelakkan had kuota (Rate Limit 429)
+@st.cache_data(ttl=60)
 def load_data(worksheet_name, columns):
-    try:
-        df = conn.read(worksheet=worksheet_name, ttl=0)
-        if df.empty or len(df.columns) == 0:
+    for cubaan in range(3):
+        try:
+            df = conn.read(worksheet=worksheet_name, ttl="60s")
+            if df.empty or len(df.columns) == 0:
+                return pd.DataFrame(columns=columns)
+            return df.dropna(how="all")
+        except Exception as e:
+            if "429" in str(e) or "RESOURCE_EXHAUSTED" in str(e):
+                time.sleep(2)  # Tunggu 2 saat sebelum cuba semula jika kena kuota
+                continue
             return pd.DataFrame(columns=columns)
-        return df.dropna(how="all")
-    except Exception:
-        return pd.DataFrame(columns=columns)
+    return pd.DataFrame(columns=columns)
 
 def save_data(df, worksheet_name):
-    conn.update(worksheet=worksheet_name, data=df)
-    st.cache_data.clear()
+    try:
+        conn.update(worksheet=worksheet_name, data=df)
+        st.cache_data.clear()  # Kosongkan cache hanya selepas berjaya simpan
+    except Exception as e:
+        if "429" in str(e) or "RESOURCE_EXHAUSTED" in str(e):
+            st.error("Google Sheets sedang sibuk (had kuota seminit). Sila tunggu 30 saat dan cuba tekan simpan semula.")
+        else:
+            st.error(f"Ralat semasa menyimpan: {e}")
 
-# Muat semua data
+# Muat data
 df_expenses = load_data("Perbelanjaan", ["Tarikh", "Kategori", "Jumlah (RM)", "Nota"])
 df_savings = load_data("Simpanan", ["Platform", "Jumlah Simpanan (RM)"])
 df_debts = load_data("Hutang", ["Nama Hutang", "Jumlah Hutang (RM)"])
 df_goals = load_data("Matlamat", ["Nama Matlamat", "Sasaran (RM)", "Semasa (RM)"])
 df_budget = load_data("Bajet", ["Had Bajet (RM)"])
 
-had_bajet_semasa = float(df_budget.iloc[0]["Had Bajet (RM)"]) if not df_budget.empty else 1500.00
+had_bajet_semasa = 1500.00
+if not df_budget.empty and "Had Bajet (RM)" in df_budget.columns:
+    try:
+        had_bajet_semasa = float(df_budget.iloc[0]["Had Bajet (RM)"])
+    except Exception:
+        had_bajet_semasa = 1500.00
 
 st.title("💰 Pengurus Wang Pintar PRO (Cloud)")
 
-# --- SIDEBAR: INPUT DATA ---
+# --- SIDEBAR ---
 st.sidebar.header("➕ Tambah & Kemas Kini")
 menu = st.sidebar.selectbox("Pilih Tindakan", [
     "Tambah Perbelanjaan", "Urus Simpanan", "Urus Hutang", "Urus Matlamat Simpanan", "Tetapkan Had Bajet"
@@ -48,7 +66,8 @@ if menu == "Tambah Perbelanjaan":
         new_row = pd.DataFrame([{"Tarikh": str(tarikh), "Kategori": kategori, "Jumlah (RM)": jumlah, "Nota": nota}])
         df_expenses = pd.concat([df_expenses, new_row], ignore_index=True)
         save_data(df_expenses, "Perbelanjaan")
-        st.sidebar.success("Disimpan ke Google Sheets!")
+        st.sidebar.success("Berjaya disimpan!")
+        time.sleep(1)
         st.rerun()
 
 elif menu == "Urus Simpanan":
@@ -59,9 +78,10 @@ elif menu == "Urus Simpanan":
             df_savings.loc[df_savings["Platform"] == platform, "Jumlah Simpanan (RM)"] = jumlah_simpanan
         else:
             df_savings = pd.concat([df_savings, pd.DataFrame([{"Platform": platform, "Jumlah Simpanan (RM)": jumlah_simpanan}])], ignore_index=True)
-        df_savings = df_savings[df_savings["Jumlah Simpanan (RM)"].astype(float) > 0]
+        df_savings = df_savings[pd.to_numeric(df_savings["Jumlah Simpanan (RM)"], errors="coerce").fillna(0) > 0]
         save_data(df_savings, "Simpanan")
         st.sidebar.success("Simpanan dikemas kini!")
+        time.sleep(1)
         st.rerun()
 
 elif menu == "Urus Hutang":
@@ -72,9 +92,10 @@ elif menu == "Urus Hutang":
             df_debts.loc[df_debts["Nama Hutang"] == nama_hutang, "Jumlah Hutang (RM)"] = jumlah_hutang
         else:
             df_debts = pd.concat([df_debts, pd.DataFrame([{"Nama Hutang": nama_hutang, "Jumlah Hutang (RM)": jumlah_hutang}])], ignore_index=True)
-        df_debts = df_debts[df_debts["Jumlah Hutang (RM)"].astype(float) > 0]
+        df_debts = df_debts[pd.to_numeric(df_debts["Jumlah Hutang (RM)"], errors="coerce").fillna(0) > 0]
         save_data(df_debts, "Hutang")
         st.sidebar.success("Hutang dikemas kini!")
+        time.sleep(1)
         st.rerun()
 
 elif menu == "Urus Matlamat Simpanan":
@@ -88,6 +109,7 @@ elif menu == "Urus Matlamat Simpanan":
             df_goals = pd.concat([df_goals, pd.DataFrame([{"Nama Matlamat": nama_matlamat, "Sasaran (RM)": sasaran, "Semasa (RM)": semasa}])], ignore_index=True)
         save_data(df_goals, "Matlamat")
         st.sidebar.success("Matlamat dikemas kini!")
+        time.sleep(1)
         st.rerun()
 
 elif menu == "Tetapkan Had Bajet":
@@ -95,11 +117,12 @@ elif menu == "Tetapkan Had Bajet":
     if st.sidebar.button("Simpan Had Bajet"):
         save_data(pd.DataFrame([{"Had Bajet (RM)": had_baru}]), "Bajet")
         st.sidebar.success("Bajet dikemas kini!")
+        time.sleep(1)
         st.rerun()
 
 # --- DASHBOARD UTAMA ---
-total_savings = df_savings["Jumlah Simpanan (RM)"].astype(float).sum() if not df_savings.empty else 0.0
-total_debts = df_debts["Jumlah Hutang (RM)"].astype(float).sum() if not df_debts.empty else 0.0
+total_savings = pd.to_numeric(df_savings["Jumlah Simpanan (RM)"], errors="coerce").fillna(0).sum() if not df_savings.empty else 0.0
+total_debts = pd.to_numeric(df_debts["Jumlah Hutang (RM)"], errors="coerce").fillna(0).sum() if not df_debts.empty else 0.0
 net_worth = total_savings - total_debts
 
 col1, col2, col3 = st.columns(3)
@@ -109,13 +132,13 @@ col3.metric("⚖️ Nilai Bersih (Net Worth)", f"RM {net_worth:,.2f}")
 
 st.divider()
 
-# Status Had Bajet
+# Status Bajet Bulanan
 sekarang = datetime.date.today().strftime("%Y-%m")
 belanja_bulan_ini = 0.0
-if not df_expenses.empty:
-    df_expenses["Jumlah (RM)"] = df_expenses["Jumlah (RM)"].astype(float)
+if not df_expenses.empty and "Jumlah (RM)" in df_expenses.columns and "Tarikh" in df_expenses.columns:
     df_exp_temp = df_expenses.copy()
-    df_exp_temp["Bulan"] = pd.to_datetime(df_exp_temp["Tarikh"]).dt.to_period("M").astype(str)
+    df_exp_temp["Jumlah (RM)"] = pd.to_numeric(df_exp_temp["Jumlah (RM)"], errors="coerce").fillna(0)
+    df_exp_temp["Bulan"] = pd.to_datetime(df_exp_temp["Tarikh"], errors="coerce").dt.to_period("M").astype(str)
     belanja_bulan_ini = df_exp_temp[df_exp_temp["Bulan"] == sekarang]["Jumlah (RM)"].sum()
 
 peratus_bajet = (belanja_bulan_ini / had_bajet_semasa) * 100 if had_bajet_semasa > 0 else 0
@@ -127,25 +150,34 @@ else:
     st.success(f"✅ Bajet Selamat: {peratus_bajet:.1f}% (RM {belanja_bulan_ini:,.2f} / RM {had_bajet_semasa:,.2f})")
 st.progress(min(peratus_bajet / 100.0, 1.0))
 
-# Tab Analisis
 tab1, tab2, tab3, tab4 = st.tabs(["📝 Perbelanjaan", "📈 Analisis Bulanan", "🎯 Matlamat", "🏦 Simpanan & Hutang"])
 
 with tab1:
-    st.dataframe(df_expenses, use_container_width=True)
+    st.dataframe(df_expenses, use_container_width=True, hide_index=True)
 
 with tab2:
-    if not df_expenses.empty:
-        df_expenses["Bulan"] = pd.to_datetime(df_expenses["Tarikh"]).dt.to_period("M").astype(str)
-        pilihan_bulan = st.selectbox("Pilih Bulan", sorted(df_expenses["Bulan"].unique(), reverse=True))
-        df_filtered = df_expenses[df_expenses["Bulan"] == pilihan_bulan]
-        cat_sum = df_filtered.groupby("Kategori")["Jumlah (RM)"].sum().reset_index()
-        st.dataframe(cat_sum, hide_index=True, use_container_width=True)
+    if not df_expenses.empty and "Tarikh" in df_expenses.columns:
+        df_expenses["Jumlah (RM)"] = pd.to_numeric(df_expenses["Jumlah (RM)"], errors="coerce").fillna(0)
+        df_expenses["Bulan"] = pd.to_datetime(df_expenses["Tarikh"], errors="coerce").dt.to_period("M").astype(str)
+        bulan_list = sorted(df_expenses["Bulan"].dropna().unique(), reverse=True)
+        if len(bulan_list) > 0:
+            pilihan_bulan = st.selectbox("Pilih Bulan", bulan_list)
+            df_filtered = df_expenses[df_expenses["Bulan"] == pilihan_bulan]
+            cat_sum = df_filtered.groupby("Kategori")["Jumlah (RM)"].sum().reset_index()
+            st.dataframe(cat_sum, hide_index=True, use_container_width=True)
+        else:
+            st.info("Tiada rekod sah untuk dianalisis.")
+    else:
+        st.info("Sila masukkan data perbelanjaan terlebih dahulu.")
 
 with tab3:
     if not df_goals.empty:
         for _, row in df_goals.iterrows():
-            curr, target = float(row["Semasa (RM)"]), float(row["Sasaran (RM)"])
-            st.write(f"**{row['Nama Matlamat']}**: RM {curr:,.2f} / RM {target:,.2f}")
+            curr = pd.to_numeric(row.get("Semasa (RM)", 0), errors="coerce")
+            target = pd.to_numeric(row.get("Sasaran (RM)", 1), errors="coerce")
+            curr = 0 if pd.isna(curr) else curr
+            target = 1 if (pd.isna(target) or target <= 0) else target
+            st.write(f"**{row.get('Nama Matlamat', 'Matlamat')}**: RM {curr:,.2f} / RM {target:,.2f}")
             st.progress(min(curr / target, 1.0))
 
 with tab4:
