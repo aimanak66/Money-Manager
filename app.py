@@ -207,8 +207,8 @@ else:
 st.progress(min(peratus_bajet / 100.0, 1.0))
 
 # --- SIDEBAR: TAMBAH & KEMAS KINI ---
-st.sidebar.header("➕ Menu Pengurusan")
-menu = st.sidebar.selectbox("Pilih Tindakan", [
+st.sidebar.header(" Menu")
+menu = st.sidebar.selectbox("Option", [
     "Tambah Perbelanjaan", "Tambah Pendapatan", "Urus Simpanan", "Urus Hutang", "Urus Matlamat Simpanan", "Tetapkan Had Bajet"
 ])
 
