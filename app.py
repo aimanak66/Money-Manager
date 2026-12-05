@@ -58,7 +58,7 @@ def periksa_kata_laluan():
 
     if not st.session_state["autentikasi"]:
         st.markdown('<div class="header-title">💰 Money Manager</div>', unsafe_allow_html=True)
-        st.subheader("🔒 Sila Masukkan PIN Keselamatan")
+        st.subheader("🔒 Password ??")
         pin_input = st.text_input("PIN", type="password", label_visibility="collapsed")
         if st.button("Log Masuk", use_container_width=True):
             if pin_input == KATA_LALUAN_RAHSIA:
