@@ -26,8 +26,6 @@ st.markdown("""
         margin-top: -30px !important;
         margin-bottom: 20px !important;
     }
-    
-    /* Kad Metrik Padat & Profesional */
     .metric-container {
         background-color: #1e1e1e;
         border-radius: 8px;
