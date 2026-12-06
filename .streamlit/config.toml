@@ -1,3 +1,4 @@
 [server]
-maxUploadSize = 50
+maxUploadSize = 200
+enableCORS = false
 enableXsrfProtection = false
