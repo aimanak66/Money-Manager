@@ -20,34 +20,36 @@ def check_password():
         st.session_state["authenticated"] = False
 
     if not st.session_state["authenticated"]:
+        # Gaya CSS Khas untuk memusatkan skrin log masuk di tengah-tengah telefon
         st.html("""
             <style>
-            .login-box {
+            .login-container {
                 display: flex;
                 flex-direction: column;
                 align-items: center;
                 justify-content: center;
                 text-align: center;
-                margin-top: 12vh;
+                margin-top: 15vh;
             }
             .login-title {
                 font-size: 32px !important;
                 font-weight: 700 !important;
-                color: #ffffff;
-                margin-bottom: 12px !important;
-            }
-            .login-subtitle {
-                font-size: 18px !important;
-                font-weight: 500 !important;
-                color: #b0b0b0 !important;
                 margin-bottom: 20px !important;
             }
+            .login-subtitle {
+                font-size: 20px !important;
+                font-weight: 500 !important;
+                color: #e0e0e0 !important;
+                margin-bottom: 15px !important;
+            }
             </style>
-            <div class="login-box">
+        """)
+        st.markdown("""
+            <div class="login-container">
                 <div class="login-title">💰 Money Manager</div>
                 <div class="login-subtitle">🔒 Enter Security PIN</div>
             </div>
-        """)
+        """, unsafe_allow_html=True)
         
         pin_input = st.text_input("PIN", type="password", label_visibility="collapsed", placeholder="Enter your PIN")
         if st.button("Unlock App", use_container_width=True, type="primary"):
@@ -58,9 +60,10 @@ def check_password():
                 st.error("Invalid PIN! Access denied.")
         st.stop()
 
+# Run password check immediately
 check_password()
 
-# --- CUSTOM CSS: COMPACT TOP HEADER, BORDERED TABS & METRIC CARDS ---
+# --- CUSTOM CSS FOR COMPACT TOP HEADER & BORDERED TABS (MAXIMUM HEIGHT SAVER) ---
 st.html("""
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
     <style>
@@ -68,25 +71,32 @@ st.html("""
         font-family: 'Roboto', sans-serif !important;
     }
     
-    /* Remove top empty space below Streamlit header bar */
+    /* Memaksimumkan ruang atas: hapus padding Streamlit sepenuhnya */
     .main .block-container {
-        padding-top: 0.2rem !important;
+        padding-top: 0px !important;
+        margin-top: -35px !important;
         padding-bottom: 90px !important;
         max-width: 100% !important;
     }
     
-    /* Larger Header Title Pushed to the Top */
+    /* Sembunyikan hiasan kosong atas Streamlit jika ada */
+    header[data-testid="stHeader"] {
+        background: transparent !important;
+        height: 0px !important;
+    }
+    
+    /* Tajuk utama ditolak rapat ke atas sekali */
     .header-title {
         text-align: center !important;
         font-size: 28px !important;
         font-weight: 700 !important;
         color: #ffffff;
-        margin-top: -18px !important;
-        margin-bottom: 12px !important;
+        margin-top: -15px !important;
+        margin-bottom: 10px !important;
         letter-spacing: 0.5px;
     }
     
-    /* Compact 2-Column Metric Cards */
+    /* Kad Metrik Berdua Yang Padat */
     .metric-container {
         background: linear-gradient(145deg, #1a1a1a, #242424);
         border-radius: 10px;
@@ -109,7 +119,7 @@ st.html("""
         margin-top: 2px;
     }
 
-    /* Professional Bordered Navigation Tabs (Fits 5 Tabs Without Scroll) */
+    /* Tab navigasi atas yang diperbesarkan dengan border profesional */
     div[data-testid="stTabs"] > div[role="tablist"] {
         display: flex !important;
         justify-content: space-between !important;
@@ -125,7 +135,7 @@ st.html("""
     div[data-testid="stTabs"] button[role="tab"] {
         flex: 1 1 0px !important;
         min-width: 0 !important;
-        height: 36px !important;
+        height: 38px !important; /* Diperbesarkan sedikit untuk keselesaan sentuhan */
         padding: 4px 2px !important;
         margin: 0 !important;
         border-radius: 8px !important;
@@ -138,8 +148,9 @@ st.html("""
         transition: all 0.2s ease !important;
     }
     
+    /* Membesarkan saiz fon teks tab */
     div[data-testid="stTabs"] button[role="tab"] p {
-        font-size: 11.5px !important;
+        font-size: 13px !important; /* Saiz fon tab diperbesarkan */
         font-weight: 600 !important;
         margin: 0 !important;
         text-align: center !important;
@@ -148,7 +159,7 @@ st.html("""
         text-overflow: ellipsis !important;
     }
     
-    /* Active Tab Border & Glow */
+    /* Active Tab Glow Highlight */
     div[data-testid="stTabs"] button[role="tab"][aria-selected="true"] {
         background-color: #1a365d !important;
         border: 1px solid #4da6ff !important;
@@ -160,7 +171,7 @@ st.html("""
         color: #ffffff !important;
     }
     
-    /* Hide default red underline on tabs */
+    /* Padam bar garis merah Streamlit di bawah tab */
     div[data-testid="stTabs"] div[data-baseweb="tab-highlight"] {
         display: none !important;
     }
@@ -170,6 +181,7 @@ st.html("""
 # --- GOOGLE SHEETS CONNECTION ---
 conn = st.connection("gsheets", type=GSheetsConnection)
 
+# English Category Icons & Mapping (Compatible with legacy Malay records)
 CATEGORY_ICONS = {
     "Food & Dining": "🍔 Food & Dining",
     "Makanan & Minuman": "🍔 Food & Dining",
@@ -247,7 +259,7 @@ def save_data(df, worksheet_name):
             st.error(f"Error saving data: {e}")
         return False
 
-# Load all data
+# Load all data from existing Google Sheets tabs
 df_all_records = load_data("Perbelanjaan", ["Tarikh", "Kategori", "Jumlah (RM)", "Nota"])
 df_savings = load_data("Simpanan", ["Platform", "Jumlah Simpanan (RM)"])
 df_debts = load_data("Hutang", ["Nama Hutang", "Jumlah Hutang (RM)"])
@@ -261,7 +273,7 @@ if not df_budget.empty and "Had Bajet (RM)" in df_budget.columns:
     except Exception:
         current_budget_limit = 1500.00
 
-# Separate Income and Expense records
+# Automatically separate Income and Expense records
 if not df_all_records.empty:
     df_all_records["Cat_Str"] = df_all_records["Kategori"].astype(str)
     mask_income = df_all_records["Cat_Str"].str.startswith(("💵 Pendapatan", "💵 Income"))
@@ -272,8 +284,8 @@ else:
     df_income = pd.DataFrame(columns=["Tarikh", "Kategori", "Jumlah (RM)", "Nota"])
     df_expenses = pd.DataFrame(columns=["Tarikh", "Kategori", "Jumlah (RM)", "Nota"])
 
-# --- POP-UP MODAL DIALOG FOR QUICK ADD TRANSACTION ---
-@st.dialog("➕ Quick Add Transaction")
+# --- POP-UP MODAL DIALOG FOR NEW TRANSACTION ---
+@st.dialog("➕ New Transaction")
 def quick_add_modal():
     q_type = st.radio("Transaction Type", ["Expense", "Income"], horizontal=True)
     q_col1, q_col2 = st.columns(2)
@@ -498,7 +510,7 @@ with tab_home:
     st.progress(min(budget_pct / 100.0, 1.0))
 
     # Instant Pop-Up Modal Button (No scrolling needed!)
-    if st.button("➕ Quick Add Transaction", use_container_width=True, type="primary"):
+    if st.button("➕ New Transaction", use_container_width=True, type="primary"):
         quick_add_modal()
 
 # 2. HISTORY TAB
