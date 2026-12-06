@@ -71,10 +71,10 @@ st.html("""
         font-family: 'Roboto', sans-serif !important;
     }
     
-    /* Memotong ruang kosong atas ke tahap maksimum mutlak */
+    /* Memangkas baki ruang kosong atas ke tahap maksimum mutlak */
     .main .block-container {
         padding-top: 0px !important;
-        margin-top: -50px !important;
+        margin-top: -65px !important; /* Ditolak naik semaksimum mungkin */
         padding-bottom: 90px !important;
         max-width: 100% !important;
     }
@@ -85,14 +85,14 @@ st.html("""
         display: none !important;
     }
     
-    /* Tajuk Money Manager diletakkan rapat ke atas */
+    /* Tajuk utama Money Manager ditolak rapat ke bahagian atas */
     .header-title {
         text-align: center !important;
-        font-size: 26px !important;
+        font-size: 28px !important;
         font-weight: 700 !important;
         color: #ffffff;
         margin-top: 0px !important;
-        margin-bottom: 10px !important;
+        margin-bottom: 8px !important;
         letter-spacing: 0.5px;
     }
     
@@ -119,7 +119,7 @@ st.html("""
         margin-top: 2px;
     }
 
-    /* Tab navigasi atas yang diperbesarkan dengan border profesional */
+    /* Tab navigasi utama diperbesarkan dengan border profesional */
     div[data-testid="stTabs"] > div[role="tablist"] {
         display: flex !important;
         justify-content: space-between !important;
@@ -135,7 +135,7 @@ st.html("""
     div[data-testid="stTabs"] button[role="tab"] {
         flex: 1 1 0px !important;
         min-width: 0 !important;
-        height: 42px !important; /* Diperbesarkan ketinggian butang tab */
+        height: 46px !important; /* Diperbesarkan ketinggian butang tab */
         padding: 4px 2px !important;
         margin: 0 !important;
         border-radius: 8px !important;
@@ -148,9 +148,9 @@ st.html("""
         transition: all 0.2s ease !important;
     }
     
-    /* Membesarkan saiz fon teks tab */
+    /* Membesarkan saiz fon teks tab navigasi utama kepada 18px */
     div[data-testid="stTabs"] button[role="tab"] p {
-        font-size: 14px !important; /* Diperbesarkan kepada 14px */
+        font-size: 18px !important; /* Diperbesarkan kepada 18px */
         font-weight: 700 !important; /* Ditebalkan lagi */
         margin: 0 !important;
         text-align: center !important;
@@ -538,7 +538,7 @@ with tab_tx:
             time.sleep(1)
             st.rerun()
 
-# 3. ANALYTICS TAB (NO-SCROLL LAYOUT FOR MOBILE)
+# 3. ANALYTICS TAB (NO-SCROLL WITH INNER TABS)
 with tab_analytics:
     if not df_expenses.empty and "Tarikh" in df_expenses.columns:
         df_exp_an = df_expenses.copy()
@@ -553,30 +553,31 @@ with tab_analytics:
             df_filtered = df_exp_an[df_exp_an["Month"] == sel_month]
             total_sel_month = df_filtered["Jumlah (RM)"].sum()
             
-            st.markdown(f"<p style='margin:0; font-size:13px; font-weight:700;'>Total: RM {total_sel_month:,.2f}</p>", unsafe_allow_html=True)
-            cat_sum = df_filtered.groupby("Kategori")["Jumlah (RM)"].sum().reset_index().sort_values(by="Jumlah (RM)", ascending=False)
+            st.markdown(f"<p style='margin-bottom:8px; font-size:14px; font-weight:700;'>Total Expenses: RM {total_sel_month:,.2f}</p>", unsafe_allow_html=True)
             
-            # Sediakan 2 Kolum: Carta Pai Kecil di kiri, Jadual Kompak di kanan
-            c_chart, c_table = st.columns([1.1, 1])
-            with c_chart:
-                if not cat_sum.empty and cat_sum["Jumlah (RM)"].sum() > 0:
-                    fig, ax = plt.subplots(figsize=(4.2, 3.2))  # Saiz yang sangat kompak untuk skrin telefon
-                    clean_labels = [k.split(" ", 1)[-1] if " " in k else k for k in cat_sum["Kategori"]]
-                    ax.pie(cat_sum["Jumlah (RM)"], labels=clean_labels, autopct="%1.0f%%", startangle=140, colors=plt.cm.Set3.colors, textprops={'fontsize': 8})
-                    ax.axis("equal")
-                    # Kemas kini pelapik carta Matplotlib agar padat
-                    plt.tight_layout()
-                    st.pyplot(fig)
-            with c_table:
-                # Paparkan data dalam jadual tanpa scroll
-                st.dataframe(
-                    cat_sum.rename(columns={"Kategori": "Category", "Jumlah (RM)": "Amount (RM)"}), 
-                    hide_index=True, 
-                    use_container_width=True
-                )
+            # --- SUB-TABS NAVIGATION (Category Breakdown vs Monthly Trend) ---
+            sub_tab_category, sub_tab_trend = st.tabs(["📊 Category Breakdown", "📈 Monthly Trend"])
             
-            # Trend bulanan diletakkan dalam expander supaya tidak memenuhi skrin dan mengelakkan keperluan meleret (scroll)
-            with st.expander("📈 Show Monthly Spending Trend"):
+            with sub_tab_category:
+                cat_sum = df_filtered.groupby("Kategori")["Jumlah (RM)"].sum().reset_index().sort_values(by="Jumlah (RM)", ascending=False)
+                c_chart, c_table = st.columns([1.1, 1])
+                with c_chart:
+                    if not cat_sum.empty and cat_sum["Jumlah (RM)"].sum() > 0:
+                        fig, ax = plt.subplots(figsize=(4.2, 3.2))
+                        clean_labels = [k.split(" ", 1)[-1] if " " in k else k for k in cat_sum["Kategori"]]
+                        ax.pie(cat_sum["Jumlah (RM)"], labels=clean_labels, autopct="%1.0f%%", startangle=140, colors=plt.cm.Set3.colors, textprops={'fontsize': 8})
+                        ax.axis("equal")
+                        plt.tight_layout()
+                        st.pyplot(fig)
+                with c_table:
+                    st.dataframe(
+                        cat_sum.rename(columns={"Kategori": "Category", "Jumlah (RM)": "Amount (RM)"}), 
+                        hide_index=True, 
+                        use_container_width=True
+                    )
+            
+            with sub_tab_trend:
+                st.markdown("<p style='margin:0; font-size:13px; font-weight:700; text-align:center;'>Monthly Spending Pattern</p>", unsafe_allow_html=True)
                 monthly_trend = df_exp_an.groupby("Month")["Jumlah (RM)"].sum().reset_index().sort_values(by="Month")
                 fig2, ax2 = plt.subplots(figsize=(7, 2.5))
                 ax2.plot(monthly_trend["Month"], monthly_trend["Jumlah (RM)"], marker="o", color="#4da6ff", linewidth=2)
