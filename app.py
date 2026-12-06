@@ -63,7 +63,7 @@ def check_password():
 # Run password check immediately
 check_password()
 
-# --- CUSTOM CSS FOR COMPACT TOP HEADER & BORDERED TABS (MAXIMUM HEIGHT SAVER) ---
+# --- CUSTOM CSS TO ELIMINATE 100% TOP SPACE & ENLARGE NAVIGATION TABS ---
 st.html("""
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
     <style>
@@ -71,21 +71,28 @@ st.html("""
         font-family: 'Roboto', sans-serif !important;
     }
     
-    /* Memangkas baki ruang kosong atas ke tahap maksimum mutlak */
+    /* 1. HAPUSKAN 100% RUANG KOSONG DI ATAS SEKALI (STREAMLIT HEADER & DECORATION) */
+    header[data-testid="stHeader"], .stAppHeader {
+        display: none !important;
+        height: 0px !important;
+        padding: 0px !important;
+        margin: 0px !important;
+    }
+    
+    [data-testid="stDecoration"] {
+        display: none !important;
+        height: 0px !important;
+    }
+    
+    /* 2. POTONG PADDING BLOCK CONTAINER UTAMA KEPADA SIFAR */
     .main .block-container {
         padding-top: 0px !important;
-        margin-top: -65px !important; /* Ditolak naik semaksimum mungkin */
+        margin-top: -95px !important; /* Ditolak naik semaksimum mungkin untuk membuang baki ruang kosong */
         padding-bottom: 90px !important;
         max-width: 100% !important;
     }
     
-    header[data-testid="stHeader"] {
-        background: transparent !important;
-        height: 0px !important;
-        display: none !important;
-    }
-    
-    /* Tajuk utama Money Manager ditolak rapat ke bahagian atas */
+    /* 3. TAJUK UTAMA "MONEY MANAGER" */
     .header-title {
         text-align: center !important;
         font-size: 28px !important;
@@ -135,7 +142,7 @@ st.html("""
     div[data-testid="stTabs"] button[role="tab"] {
         flex: 1 1 0px !important;
         min-width: 0 !important;
-        height: 46px !important; /* Diperbesarkan ketinggian butang tab */
+        height: 48px !important; /* Diperbesarkan ketinggian butang tab untuk keselesaan */
         padding: 4px 2px !important;
         margin: 0 !important;
         border-radius: 8px !important;
@@ -150,8 +157,8 @@ st.html("""
     
     /* Membesarkan saiz fon teks tab navigasi utama kepada 18px */
     div[data-testid="stTabs"] button[role="tab"] p {
-        font-size: 18px !important; /* Diperbesarkan kepada 18px */
-        font-weight: 700 !important; /* Ditebalkan lagi */
+        font-size: 18px !important; /* Kekal besar 18px */
+        font-weight: 700 !important;
         margin: 0 !important;
         text-align: center !important;
         white-space: nowrap !important;
@@ -467,7 +474,7 @@ elif menu == "Set Monthly Budget":
             time.sleep(1)
             st.rerun()
 
-# --- 5 BORDERED NAVIGATION TABS (NO EMOJI, ZERO SCROLL) ---
+# --- 5 BORDERED NAVIGATION TABS (NO EMOJI, ZERO SCROLL, 18px FONT) ---
 tab_home, tab_tx, tab_analytics, tab_goals, tab_assets = st.tabs([
     "Home", 
     "History", 
@@ -553,77 +560,4 @@ with tab_analytics:
             df_filtered = df_exp_an[df_exp_an["Month"] == sel_month]
             total_sel_month = df_filtered["Jumlah (RM)"].sum()
             
-            st.markdown(f"<p style='margin-bottom:8px; font-size:14px; font-weight:700;'>Total Expenses: RM {total_sel_month:,.2f}</p>", unsafe_allow_html=True)
-            
-            # --- SUB-TABS NAVIGATION (Category Breakdown vs Monthly Trend) ---
-            sub_tab_category, sub_tab_trend = st.tabs(["📊 Category Breakdown", "📈 Monthly Trend"])
-            
-            with sub_tab_category:
-                cat_sum = df_filtered.groupby("Kategori")["Jumlah (RM)"].sum().reset_index().sort_values(by="Jumlah (RM)", ascending=False)
-                c_chart, c_table = st.columns([1.1, 1])
-                with c_chart:
-                    if not cat_sum.empty and cat_sum["Jumlah (RM)"].sum() > 0:
-                        fig, ax = plt.subplots(figsize=(4.2, 3.2))
-                        clean_labels = [k.split(" ", 1)[-1] if " " in k else k for k in cat_sum["Kategori"]]
-                        ax.pie(cat_sum["Jumlah (RM)"], labels=clean_labels, autopct="%1.0f%%", startangle=140, colors=plt.cm.Set3.colors, textprops={'fontsize': 8})
-                        ax.axis("equal")
-                        plt.tight_layout()
-                        st.pyplot(fig)
-                with c_table:
-                    st.dataframe(
-                        cat_sum.rename(columns={"Kategori": "Category", "Jumlah (RM)": "Amount (RM)"}), 
-                        hide_index=True, 
-                        use_container_width=True
-                    )
-            
-            with sub_tab_trend:
-                st.markdown("<p style='margin:0; font-size:13px; font-weight:700; text-align:center;'>Monthly Spending Pattern</p>", unsafe_allow_html=True)
-                monthly_trend = df_exp_an.groupby("Month")["Jumlah (RM)"].sum().reset_index().sort_values(by="Month")
-                fig2, ax2 = plt.subplots(figsize=(7, 2.5))
-                ax2.plot(monthly_trend["Month"], monthly_trend["Jumlah (RM)"], marker="o", color="#4da6ff", linewidth=2)
-                ax2.fill_between(monthly_trend["Month"], monthly_trend["Jumlah (RM)"], color="#4da6ff", alpha=0.1)
-                ax2.set_ylabel("RM", fontsize=8)
-                ax2.tick_params(axis='both', which='major', labelsize=8)
-                ax2.grid(True, linestyle="--", alpha=0.3)
-                plt.tight_layout()
-                st.pyplot(fig2)
-        else:
-            st.info("No valid date records available.")
-    else:
-        st.info("No expense data yet. Add your first expense to view analytics.")
-
-# 4. GOALS TAB
-with tab_goals:
-    st.subheader("🎯 Savings Goals (Sinking Funds)")
-    if not df_goals.empty:
-        for _, row in df_goals.iterrows():
-            g_name = row.get("Nama Matlamat", "Goal")
-            curr = float(pd.to_numeric(row.get("Semasa (RM)", 0), errors="coerce") or 0.0)
-            target = float(pd.to_numeric(row.get("Sasaran (RM)", 1), errors="coerce") or 1.0)
-            target = max(target, 1.0)
-            pct = (curr / target) * 100
-            
-            status_badge = "🎉 ACHIEVED!" if pct >= 100 else f"({pct:.1f}%)"
-            st.write(f"**{g_name}**: RM {curr:,.2f} / RM {target:,.2f} **{status_badge}**")
-            st.progress(min(curr / target, 1.0))
-    else:
-        st.info("No savings goals set yet. Open the sidebar menu to create one.")
-
-# 5. PORTFOLIO TAB
-with tab_assets:
-    st.subheader("🏦 Assets & Liabilities")
-    c1, c2 = st.columns(2)
-    with c1:
-        st.write("**💰 Savings by Platform**")
-        st.dataframe(
-            df_savings.rename(columns={"Platform": "Platform", "Jumlah Simpanan (RM)": "Balance (RM)"}), 
-            hide_index=True, 
-            use_container_width=True
-        )
-    with c2:
-        st.write("**📉 Liabilities / Debts**")
-        st.dataframe(
-            df_debts.rename(columns={"Nama Hutang": "Debt Name", "Jumlah Hutang (RM)": "Balance (RM)"}), 
-            hide_index=True, 
-            use_container_width=True
-        )
+            st.markdown(f"<p style='margin-bottom:8px; font-size:14px; font-weight:700;'>To
