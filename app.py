@@ -20,11 +20,11 @@ def inject_css():
         }
         /* Jika anda mahu sembunyikan butang Share/GitHub/Menu di sebelah kanan tetapi KEKALKAN butang >>, 
            buang tanda komen (/* dan */) pada 3 baris di bawah: */
-        /*
+        
         [data-testid='stToolbar'] {
             display: none !important;
         }
-        */
+
         header[data-testid='stHeader'], .stAppHeader {
             background-color: transparent !important;
         }
