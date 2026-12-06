@@ -73,7 +73,7 @@ st.html("""
     
     .main .block-container {
         padding-top: 1rem !important;
-        padding-bottom: 95px !important;
+        padding-bottom: 105px !important;
     }
     
     .header-title {
@@ -108,7 +108,7 @@ st.html("""
         margin-top: 1px;
     }
 
-    /* Fixed Bottom Navigation Bar (Optimized for no emoji & zero horizontal scroll) */
+    /* Fixed Bottom Navigation Bar (Optimized with Vertical Stack Emojis) */
     div[data-testid="stTabs"] > div[role="tablist"] {
         position: fixed;
         bottom: 0;
@@ -119,26 +119,26 @@ st.html("""
         z-index: 999999;
         display: flex;
         justify-content: space-around;
-        padding: 6px 2px 10px 2px;
+        padding: 6px 2px 12px 2px;
         box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.5);
     }
     
     div[data-testid="stTabs"] button[role="tab"] {
         flex: 1;
         display: flex;
-        flex-direction: column;
+        flex-direction: column !important; /* Forces vertical layout (Emoji on top, text below) */
         align-items: center;
         justify-content: center;
-        padding: 6px 1px !important;
+        padding: 4px 1px !important;
         margin: 0 !important;
         color: #888888 !important;
         border: none !important;
         background: transparent !important;
-        min-width: 0 !important; /* Prevents overflow */
+        min-width: 0 !important;
     }
     
     div[data-testid="stTabs"] button[role="tab"] p {
-        font-size: 9.5px !important; /* Slightly smaller for mobile safe-fit */
+        font-size: 10px !important;
         font-weight: 500 !important;
         margin: 0 !important;
         line-height: 1.2 !important;
@@ -422,16 +422,16 @@ elif menu == "Set Monthly Budget":
             time.sleep(1)
             st.rerun()
 
-# --- NO-EMOJI FIXED BOTTOM TABS ---
+# --- FIXED BOTTOM TABS (Saves Screen Estate) ---
 tab_home, tab_tx, tab_analytics, tab_goals, tab_assets = st.tabs([
-    "Home", 
-    "History", 
-    "Analytics", 
-    "Goals", 
-    "Portfolio"
+    "🏠\nHome", 
+    "📝\nHistory", 
+    "📈\nAnalytics", 
+    "🎯\nGoals", 
+    "🏦\nPortfolio"
 ])
 
-# 1. HOME TAB (Main Dashboard + Quick Add with Auto-Focus)
+# 1. HOME TAB (Main Dashboard + Quick Add with Auto-Focus JS)
 with tab_home:
     col_left, col_right = st.columns(2)
 
@@ -464,11 +464,27 @@ with tab_home:
         st.success(f"✅ Budget Safe: {budget_pct:.1f}% (Remaining: RM {rem_budget:,.2f})")
     st.progress(min(budget_pct / 100.0, 1.0))
 
-    # Quick Add Transaction with Anchor link for seamless auto-scrolling
+    # JavaScript Smooth Scroll to input form when Quick Add is opened
+    st.html("""
+        <div id="quick-add-target"></div>
+        <script>
+        // Listen to expander click to trigger automatic smooth scrolling on phones
+        const expanders = window.parent.document.querySelectorAll('div[data-testid="stExpander"]');
+        expanders.forEach(exp => {
+            exp.addEventListener('click', () => {
+                setTimeout(() => {
+                    const el = window.parent.document.getElementById('quick-add-target');
+                    if(el) {
+                        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                }, 150);
+            });
+        });
+        </script>
+    """)
+
+    # Quick Add Transaction
     quick_add_expanded = st.expander("➕ Quick Add Transaction")
-    
-    # Anchor target
-    st.markdown("<div id='quick-add-anchor'></div>", unsafe_allow_html=True)
     
     with quick_add_expanded:
         q_type = st.radio("Type", ["Expense", "Income"], horizontal=True)
