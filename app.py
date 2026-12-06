@@ -17,7 +17,8 @@ def inject_css():
             height: 0px !important; 
             visibility: hidden !important; 
         }
-        [data-testid='stToolbar'] {
+        /* Sembunyikan ikon kanan (Share/GitHub/Menu) sahaja tanpa sentuh butang >> */
+        [data-testid='stToolbarActions'], [data-testid='stMainMenu'], [data-testid='stAppDeployButton'] {
             display: none !important;
         }
         header[data-testid='stHeader'], .stAppHeader {
