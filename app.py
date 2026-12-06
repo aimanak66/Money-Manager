@@ -8,7 +8,33 @@ from streamlit_gsheets import GSheetsConnection
 # Page Configuration
 st.set_page_config(page_title="Money Manager", page_icon="💰", layout="wide")
 
-# Custom CSS: Roboto Font, Compact Cards & Fixed Bottom Navigation Bar (TikTok / TnG Style)
+# --- SECURITY PIN AUTHENTICATION (MUST BE FIRST) ---
+def check_password():
+    SECRET_PIN = st.secrets.get("password")
+    
+    if not SECRET_PIN:
+        st.error("🔑 Security Configuration Error: Please set the 'password' variable in your Streamlit Cloud Secrets.")
+        st.stop()
+        
+    if "authenticated" not in st.session_state:
+        st.session_state["authenticated"] = False
+
+    if not st.session_state["authenticated"]:
+        st.markdown("<h2 style='text-align: center;'>💰 Money Manager</h2>", unsafe_allow_html=True)
+        st.subheader("🔒 Enter Security PIN")
+        pin_input = st.text_input("PIN", type="password", label_visibility="collapsed", placeholder="Enter your PIN")
+        if st.button("Unlock App", use_container_width=True, type="primary"):
+            if pin_input == str(SECRET_PIN):
+                st.session_state["authenticated"] = True
+                st.rerun()
+            else:
+                st.error("Invalid PIN! Access denied.")
+        st.stop()
+
+# Run password check immediately
+check_password()
+
+# --- CUSTOM CSS (Only loaded AFTER successful login to prevent CSS leaks) ---
 st.markdown("""
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
     <style>
@@ -22,6 +48,7 @@ st.markdown("""
         padding-bottom: 95px !important;
     }
     
+    /* Centered Top Header */
     .header-title {
         text-align: center !important;
         font-size: 26px !important;
@@ -101,31 +128,6 @@ st.markdown("""
     }
     </style>
     """, unsafe_allow_html=True)
-
-# --- SECURITY PIN AUTHENTICATION ---
-def check_password():
-    SECRET_PIN = st.secrets.get("password")
-    
-    if not SECRET_PIN:
-        st.error("🔑 Security Configuration Error: Please set the 'password' variable in your Streamlit Cloud Secrets.")
-        st.stop()
-        
-    if "authenticated" not in st.session_state:
-        st.session_state["authenticated"] = False
-
-    if not st.session_state["authenticated"]:
-        st.markdown('<div class="header-title">💰 Money Manager</div>', unsafe_allow_html=True)
-        st.subheader("🔒 Enter Security PIN")
-        pin_input = st.text_input("PIN", type="password", label_visibility="collapsed", placeholder="Enter your PIN")
-        if st.button("Unlock App", use_container_width=True, type="primary"):
-            if pin_input == str(SECRET_PIN):
-                st.session_state["authenticated"] = True
-                st.rerun()
-            else:
-                st.error("Invalid PIN! Access denied.")
-        st.stop()
-
-check_password()
 
 # --- GOOGLE SHEETS CONNECTION ---
 conn = st.connection("gsheets", type=GSheetsConnection)
@@ -260,7 +262,7 @@ if not df_income.empty:
 net_cashflow = monthly_income - monthly_expenses
 
 # --- SIDEBAR: MANAGEMENT MENU ---
-st.sidebar.header("⚙️ Management Menu")
+st.sidebar.header("⚙️ Management")
 menu = st.sidebar.selectbox("Select Action", [
     "Add Expense", 
     "Add Income", 
@@ -303,7 +305,7 @@ elif menu == "Manage Savings":
     sel_p = st.sidebar.selectbox("Select Platform", platform_list)
     
     if sel_p == "+ Add New Platform":
-        platform = st.sidebar.text_input("New Platform Name", placeholder="e.g., ASB, Tabung Haji").strip()
+        platform = st.sidebar.text_input("New Platform Name", placeholder="e.g., ASB").strip()
         init_val = 0.0
     else:
         platform = sel_p
@@ -329,7 +331,7 @@ elif menu == "Manage Debts":
     sel_d = st.sidebar.selectbox("Select Debt", debt_list)
     
     if sel_d == "+ Add New Debt":
-        debt_name = st.sidebar.text_input("New Debt Name", placeholder="e.g., Car Loan, PTPTN").strip()
+        debt_name = st.sidebar.text_input("New Debt Name", placeholder="e.g., Car Loan").strip()
         init_debt = 0.0
     else:
         debt_name = sel_d
@@ -355,7 +357,7 @@ elif menu == "Manage Goals":
     sel_g = st.sidebar.selectbox("Select Goal", goal_list)
     
     if sel_g == "+ Add New Goal":
-        goal_name = st.sidebar.text_input("Goal Name", placeholder="e.g., Emergency Fund").strip()
+        goal_name = st.sidebar.text_input("New Goal Name", placeholder="e.g., Emergency Fund").strip()
         init_target, init_curr = 1000.0, 0.0
     else:
         goal_name = sel_g
