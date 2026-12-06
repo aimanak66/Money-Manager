@@ -37,5 +37,11 @@ A mobile-friendly personal finance web application built with **Python** and **S
 
 ### 1. Clone the Repository
 ```bash
-git clone https://github.com/[username-anda]/[nama-repo-anda].git
-cd [nama-repo-anda]
+git clone https://github.com/aimanak66/aplikasi-Perbelanjaan-.git
+cd aplikasi-Perbelanjaan-
+```
+
+## 👤 Author
+**MUHAMAD AIMAN BIN AHMAD KARSANI**
+- LinkedIn: [Muhamad Aiman](https://www.linkedin.com/in/aimankarsani)
+- GitHub: [@aimanak66](https://github.com/aimanak66)
