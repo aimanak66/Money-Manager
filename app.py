@@ -5,8 +5,10 @@ import time
 import matplotlib.pyplot as plt
 from streamlit_gsheets import GSheetsConnection
 
+# Konfigurasi Halaman
 st.set_page_config(page_title="Money Manager", page_icon="💰", layout="wide")
 
+# CSS Khas: Hanya membesarkan saiz fon tab navigasi sahaja (Bebas ralat & bocor)
 def inject_css():
     css_code = """
         <style>
@@ -80,11 +82,20 @@ def inject_css():
             margin-top: 2px; 
         }
         
-        /* Pelarasan Butang Tab */
-        div[data-testid='stTabs'] button[role='tab'] { 
-            height: 52px !important; 
+        /* FORMULA SELEKTOR UTK MEMBESARKAN LABEL TAB NAVIGASI SAHAJA */
+        div[data-testid='stTabs'] button[role='tab'] *,
+        div[data-testid='stTabs'] button[data-baseweb='tab'] * { 
+            font-size: 22px !important; 
+            font-weight: 700 !important;
+        }
+        
+        /* Selaraskan ketinggian butang tab agar muat fon besar */
+        div[data-testid='stTabs'] button[role='tab'],
+        div[data-testid='stTabs'] button[data-baseweb='tab'] {
+            height: 52px !important;
             padding: 4px 6px !important;
         }
+        
         div[data-testid='stTabs'] div[data-baseweb='tab-highlight'] { 
             display: none !important; 
         }
@@ -106,7 +117,6 @@ def check_password():
         
     if "authenticated" not in st.session_state:
         st.session_state["authenticated"] = False
-
     if not st.session_state["authenticated"]:
         st.markdown("<div class='login-container'><div class='login-title'>💰 Money Manager</div><div class='login-subtitle'>🔒 Enter Security PIN</div></div>", unsafe_allow_html=True)
         pin_input = st.text_input("PIN", type="password", label_visibility="collapsed", placeholder="Enter your PIN")
@@ -120,6 +130,7 @@ def check_password():
 
 check_password()
 
+# Paparkan tajuk utama dengan jelas di bahagian paling atas
 st.markdown("<div class='header-title'>💰 Money Manager</div>", unsafe_allow_html=True)
 
 conn = st.connection("gsheets", type=GSheetsConnection)
@@ -401,16 +412,15 @@ elif menu == "Set Monthly Budget":
             time.sleep(1)
             st.rerun()
 
-# --- 5 TAB DENGAN TEKS BESAR 20px (SUNTIKAN TERUS) ---
+# 5 Tab navigasi dengan label biasa (HTML span dibuang sepenuhnya bagi mengelak pepijat paparan teks)
 tab_home, tab_tx, tab_analytics, tab_goals, tab_assets = st.tabs([
-    "<span style='font-size: 20px; font-weight: 700;'>Home</span>", 
-    "<span style='font-size: 20px; font-weight: 700;'>History</span>", 
-    "<span style='font-size: 20px; font-weight: 700;'>Analytics</span>", 
-    "<span style='font-size: 20px; font-weight: 700;'>Goals</span>", 
-    "<span style='font-size: 20px; font-weight: 700;'>Portfolio</span>"
+    "Home", 
+    "History", 
+    "Analytics", 
+    "Goals", 
+    "Portfolio"
 ])
 
-# 1. HOME TAB
 with tab_home:
     col_left, col_right = st.columns(2)
     with col_left:
@@ -444,12 +454,11 @@ with tab_home:
     if st.button("➕ New Transaction", use_container_width=True, type="primary"):
         quick_add_modal()
 
-# 2. HISTORY TAB
 with tab_tx:
     st.subheader("📝 Transaction History")
     if not df_all_records.empty:
         df_all_records["Kategori"] = df_all_records["Kategori"].apply(format_category_icon)
-
+    
     edited_records = st.data_editor(
         df_all_records, 
         num_rows="dynamic", 
@@ -469,7 +478,6 @@ with tab_tx:
             time.sleep(1)
             st.rerun()
 
-# 3. ANALYTICS TAB
 with tab_analytics:
     if not df_expenses.empty and "Tarikh" in df_expenses.columns:
         df_exp_an = df_expenses.copy()
@@ -521,7 +529,6 @@ with tab_analytics:
     else:
         st.info("No expense data yet. Add your first expense to view analytics.")
 
-# 4. GOALS TAB
 with tab_goals:
     st.subheader("🎯 Savings Goals (Sinking Funds)")
     if not df_goals.empty:
@@ -538,7 +545,6 @@ with tab_goals:
     else:
         st.info("No savings goals set yet. Open the sidebar menu to create one.")
 
-# 5. PORTFOLIO TAB
 with tab_assets:
     st.subheader("🏦 Assets & Liabilities")
     c1, c2 = st.columns(2)
