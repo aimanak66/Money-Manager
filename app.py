@@ -5,8 +5,44 @@ import time
 import matplotlib.pyplot as plt
 from streamlit_gsheets import GSheetsConnection
 
-# Page Configuration
+# Konfigurasi Halaman
 st.set_page_config(page_title="Money Manager", page_icon="💰", layout="wide")
+
+# CSS Khas: Hanya membesarkan fon tab navigasi dan membuang ruang atas berlebihan
+st.html("""
+<style>
+/* Padam ruang kosong atas Streamlit */
+header[data-testid="stHeader"], .stAppHeader, [data-testid="stToolbar"], [data-testid="stDecoration"] {
+    display: none !important;
+}
+.main .block-container, [data-testid="stMainBlockContainer"] {
+    padding-top: 1rem !important;
+    max-width: 100% !important;
+}
+
+/* Tajuk Utama */
+.header-title {
+    text-align: center !important;
+    font-size: 28px !important;
+    font-weight: 700 !important;
+    color: #ffffff;
+    margin-bottom: 12px !important;
+}
+
+/* BESARKAN FON 5 TAB NAVIGASI */
+button[data-baseweb="tab"],
+div[data-testid="stTabs"] button {
+    height: 48px !important;
+    padding: 0 10px !important;
+}
+
+button[data-baseweb="tab"] *,
+div[data-testid="stTabs"] button * {
+    font-size: 20px !important;
+    font-weight: 700 !important;
+}
+</style>
+""")
 
 # --- SECURITY PIN AUTHENTICATION ---
 def check_password():
@@ -20,37 +56,8 @@ def check_password():
         st.session_state["authenticated"] = False
 
     if not st.session_state["authenticated"]:
-        st.html("""
-            <style>
-            .login-container {
-                display: flex;
-                flex-direction: column;
-                align-items: center;
-                justify-content: center;
-                text-align: center;
-                margin-top: 15vh;
-            }
-            .login-title {
-                font-size: 32px !important;
-                font-weight: 700 !important;
-                color: #ffffff;
-                margin-bottom: 16px !important;
-            }
-            .login-subtitle {
-                font-size: 20px !important;
-                font-weight: 500 !important;
-                color: #e0e0e0 !important;
-                margin-bottom: 15px !important;
-            }
-            </style>
-        """)
-        st.markdown("""
-            <div class="login-container">
-                <div class="login-title">💰 Money Manager</div>
-                <div class="login-subtitle">🔒 Enter Security PIN</div>
-            </div>
-        """, unsafe_allow_html=True)
-        
+        st.markdown("<h2 style='text-align:center;'>💰 Money Manager</h2>", unsafe_allow_html=True)
+        st.subheader("🔒 Enter Security PIN")
         pin_input = st.text_input("PIN", type="password", label_visibility="collapsed", placeholder="Enter your PIN")
         if st.button("Unlock App", use_container_width=True, type="primary"):
             if pin_input == str(SECRET_PIN):
@@ -60,164 +67,14 @@ def check_password():
                 st.error("Invalid PIN! Access denied.")
         st.stop()
 
-# Run password check immediately
 check_password()
 
-# --- BULLETPROOF CSS INJECTION (Centers tabs & sets tab font to 18px with borders) ---
-st.html("""
-    <style>
-    @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap');
-    
-    html, body, [class*='css'], .stMarkdown, p, div {
-        font-family: 'Roboto', sans-serif !important;
-    }
-    
-    header[data-testid='stHeader'],
-    .stAppHeader,
-    [data-testid='stToolbar'],
-    [data-testid='stDecoration'],
-    [data-testid='stStatusWidget'] {
-        display: none !important;
-        height: 0px !important;
-        visibility: hidden !important;
-    }
-    
-    .stApp, [data-testid='stAppViewContainer'], section.main {
-        padding-top: 0px !important;
-        margin-top: 0px !important;
-    }
-    
-    [data-testid='stAppViewBlockContainer'],
-    [data-testid='stMainBlockContainer'],
-    .stMainBlockContainer,
-    .main .block-container,
-    .block-container {
-        padding-top: 0.4rem !important;
-        margin-top: -15px !important;
-        padding-bottom: 90px !important;
-        padding-left: 0.8rem !important;
-        padding-right: 0.8rem !important;
-        max-width: 100% !important;
-    }
-    
-    .header-title {
-        text-align: center !important;
-        font-size: 26px !important;
-        font-weight: 700 !important;
-        color: #ffffff;
-        margin-top: 0px !important;
-        padding-top: 4px !important;
-        margin-bottom: 10px !important;
-        letter-spacing: 0.5px;
-        display: block !important;
-    }
-    
-    .metric-container {
-        background: linear-gradient(145deg, #1a1a1a, #242424);
-        border-radius: 10px;
-        padding: 9px 12px;
-        margin-bottom: 6px;
-        border: 1px solid #363636;
-        box-shadow: 0 2px 5px rgba(0,0,0,0.35);
-    }
-    .metric-label {
-        font-size: 9.5px !important;
-        color: #a8a8a8;
-        text-transform: uppercase;
-        font-weight: 500;
-        letter-spacing: 0.5px;
-    }
-    .metric-value {
-        font-size: 14px !important;
-        font-weight: 700;
-        color: #ffffff;
-        margin-top: 2px;
-    }
+# Tajuk Utama
+st.markdown("<div class='header-title'>💰 Money Manager</div>", unsafe_allow_html=True)
 
-    /* 1. KONTENA TAB NAVIGASI DI TENGAH SKRIN */
-    div[data-testid='stTabs'] {
-        width: 100% !important;
-        display: flex !important;
-        flex-direction: column !important;
-        align-items: center !important;
-    }
-
-    div[data-testid='stTabs'] > div[role='tablist'] {
-        display: flex !important;
-        justify-content: center !important;
-        align-items: center !important;
-        width: 100% !important;
-        gap: 5px !important;
-        background-color: #141414 !important;
-        padding: 6px !important;
-        border-radius: 12px !important;
-        border: 1px solid #2e2e2e !important;
-        margin: 0 auto 10px auto !important;
-        overflow-x: hidden !important;
-    }
-    
-    /* 2. GAYA BULLETPROOF UNTUK BUTANG TAB STREAMLIT BASEWEB */
-    div[data-testid='stTabs'] button[data-baseweb='tab'],
-    div[data-testid='stTabs'] button[role='tab'] {
-        flex: 1 1 0px !important;
-        min-width: 0 !important;
-        height: 50px !important;
-        padding: 2px 1px !important;
-        margin: 0 !important;
-        border-radius: 8px !important;
-        border: 1px solid #333333 !important;
-        background-color: #1f1f1f !important;
-        color: #9e9e9e !important;
-        display: flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        text-align: center !important;
-    }
-    
-    /* Menyasar teks di dalam butang tab Streamlit dengan saiz 18px */
-    div[data-testid='stTabs'] button[data-baseweb='tab'] p,
-    div[data-testid='stTabs'] button[role='tab'] p,
-    div[data-testid='stTabs'] button[data-baseweb='tab'] span,
-    div[data-testid='stTabs'] button[role='tab'] span {
-        font-size: 18px !important; /* Diperbesarkan kepada 18px */
-        font-weight: 700 !important;
-        margin: 0 auto !important;
-        text-align: center !important;
-        white-space: nowrap !important;
-        overflow: hidden !important;
-        text-overflow: ellipsis !important;
-        line-height: 1 !important;
-    }
-    
-    /* GAYA TAB AKTIF (SELESTED TAB) */
-    div[data-testid='stTabs'] button[data-baseweb='tab'][aria-selected='true'],
-    div[data-testid='stTabs'] button[role='tab'][aria-selected='true'] {
-        background-color: #1a365d !important;
-        border: 1px solid #4da6ff !important;
-        color: #ffffff !important;
-        box-shadow: 0 2px 6px rgba(77, 166, 255, 0.25) !important;
-    }
-    
-    div[data-testid='stTabs'] button[data-baseweb='tab'][aria-selected='true'] p,
-    div[data-testid='stTabs'] button[role='tab'][aria-selected='true'] p {
-        font-weight: 700 !important;
-        color: #ffffff !important;
-    }
-    
-    div[data-testid='stTabs'] div[data-baseweb='tab-highlight'] {
-        display: none !important;
-    }
-    
-    div[data-testid='stTabs'] div[data-baseweb='tab-panel'] {
-        width: 100% !important;
-    }
-    </style>
-""")
-
-# --- GOOGLE SHEETS CONNECTION ---
+# Sambungan Google Sheets
 conn = st.connection("gsheets", type=GSheetsConnection)
 
-# English Category Icons & Mapping (Compatible with legacy Malay records)
 CATEGORY_ICONS = {
     "Food & Dining": "🍔 Food & Dining",
     "Makanan & Minuman": "🍔 Food & Dining",
@@ -295,7 +152,7 @@ def save_data(df, worksheet_name):
             st.error(f"Error saving data: {e}")
         return False
 
-# Load all data from Google Sheets
+# Muat turun data
 df_all_records = load_data("Perbelanjaan", ["Tarikh", "Kategori", "Jumlah (RM)", "Nota"])
 df_savings = load_data("Simpanan", ["Platform", "Jumlah Simpanan (RM)"])
 df_debts = load_data("Hutang", ["Nama Hutang", "Jumlah Hutang (RM)"])
@@ -319,7 +176,7 @@ else:
     df_income = pd.DataFrame(columns=["Tarikh", "Kategori", "Jumlah (RM)", "Nota"])
     df_expenses = pd.DataFrame(columns=["Tarikh", "Kategori", "Jumlah (RM)", "Nota"])
 
-# --- NEW TRANSACTION MODAL ---
+# Pop-up Transaksi Baharu
 @st.dialog("➕ New Transaction")
 def quick_add_modal():
     q_type = st.radio("Transaction Type", ["Expense", "Income"], horizontal=True)
@@ -342,10 +199,7 @@ def quick_add_modal():
             time.sleep(0.8)
             st.rerun()
 
-# --- DISPLAY TOP HEADER ---
-st.markdown("<div class='header-title'>💰 Money Manager</div>", unsafe_allow_html=True)
-
-# --- CALCULATE METRICS ---
+# Kiraan Metrik
 total_savings = pd.to_numeric(df_savings["Jumlah Simpanan (RM)"], errors="coerce").fillna(0).sum() if not df_savings.empty else 0.0
 total_debts = pd.to_numeric(df_debts["Jumlah Hutang (RM)"], errors="coerce").fillna(0).sum() if not df_debts.empty else 0.0
 net_worth = total_savings - total_debts
@@ -368,7 +222,7 @@ if not df_income.empty:
 
 net_cashflow = monthly_income - monthly_expenses
 
-# --- SIDEBAR ---
+# Sidebar Pengurusan
 st.sidebar.header("⚙️ Management")
 menu = st.sidebar.selectbox("Select Action", [
     "Add Expense", 
@@ -502,7 +356,7 @@ elif menu == "Set Monthly Budget":
             time.sleep(1)
             st.rerun()
 
-# --- TABS ---
+# --- 5 TAB NAVIGASI DENGAN FON BESAR (20px) ---
 tab_home, tab_tx, tab_analytics, tab_goals, tab_assets = st.tabs([
     "Home", 
     "History", 
@@ -515,21 +369,13 @@ tab_home, tab_tx, tab_analytics, tab_goals, tab_assets = st.tabs([
 with tab_home:
     col_left, col_right = st.columns(2)
     with col_left:
-        st.markdown(f"<div class='metric-container'><div class='metric-label'>🏦 Total Savings</div><div class='metric-value'>RM {total_savings:,.2f}</div></div>", unsafe_allow_html=True)
+        st.metric("Total Savings", f"RM {total_savings:,.2f}")
+        st.metric("Net Worth", f"RM {net_worth:,.2f}")
+        st.metric("Expenses", f"RM {monthly_expenses:,.2f}")
     with col_right:
-        st.markdown(f"<div class='metric-container'><div class='metric-label'>📉 Total Debt</div><div class='metric-value'>RM {total_debts:,.2f}</div></div>", unsafe_allow_html=True)
-
-    with col_left:
-        color_nw = "#23c14a" if net_worth >= 0 else "#ff4b4b"
-        st.markdown(f"<div class='metric-container'><div class='metric-label'>⚖️ Net Worth</div><div class='metric-value' style='color: {color_nw};'>RM {net_worth:,.2f}</div></div>", unsafe_allow_html=True)
-    with col_right:
-        st.markdown(f"<div class='metric-container'><div class='metric-label'>💵 Income ({current_month})</div><div class='metric-value' style='color: #4da6ff;'>RM {monthly_income:,.2f}</div></div>", unsafe_allow_html=True)
-
-    with col_left:
-        st.markdown(f"<div class='metric-container'><div class='metric-label'>💸 Expenses ({current_month})</div><div class='metric-value' style='color: #ffa64d;'>RM {monthly_expenses:,.2f}</div></div>", unsafe_allow_html=True)
-    with col_right:
-        color_cf = "#23c14a" if net_cashflow >= 0 else "#ff4b4b"
-        st.markdown(f"<div class='metric-container'><div class='metric-label'>📊 Net Cashflow</div><div class='metric-value' style='color: {color_cf};'>RM {net_cashflow:,.2f}</div></div>", unsafe_allow_html=True)
+        st.metric("Total Debt", f"RM {total_debts:,.2f}")
+        st.metric("Income", f"RM {monthly_income:,.2f}")
+        st.metric("Net Cashflow", f"RM {net_cashflow:,.2f}")
 
     budget_pct = (monthly_expenses / current_budget_limit) * 100 if current_budget_limit > 0 else 0
     rem_budget = current_budget_limit - monthly_expenses
@@ -550,7 +396,7 @@ with tab_tx:
     st.subheader("📝 Transaction History")
     if not df_all_records.empty:
         df_all_records["Kategori"] = df_all_records["Kategori"].apply(format_category_icon)
-    
+
     edited_records = st.data_editor(
         df_all_records, 
         num_rows="dynamic", 
@@ -584,7 +430,7 @@ with tab_analytics:
             df_filtered = df_exp_an[df_exp_an["Month"] == sel_month]
             total_sel_month = df_filtered["Jumlah (RM)"].sum()
             
-            st.markdown(f"<p style='margin-bottom:8px; font-size:14px; font-weight:700; text-align:center;'>Total Expenses ({sel_month}): RM {total_sel_month:,.2f}</p>", unsafe_allow_html=True)
+            st.markdown(f"**Total Expenses ({sel_month}): RM {total_sel_month:,.2f}**")
             
             sub_tab_category, sub_tab_trend = st.tabs(["📊 Category Breakdown", "📈 Monthly Trend"])
             
@@ -607,7 +453,7 @@ with tab_analytics:
                     )
             
             with sub_tab_trend:
-                st.markdown("<p style='margin:0 0 6px 0; font-size:13px; font-weight:700; text-align:center;'>Monthly Spending Pattern</p>", unsafe_allow_html=True)
+                st.markdown("<p style='text-align:center; font-weight:700;'>Monthly Spending Pattern</p>", unsafe_allow_html=True)
                 monthly_trend = df_exp_an.groupby("Month")["Jumlah (RM)"].sum().reset_index().sort_values(by="Month")
                 fig2, ax2 = plt.subplots(figsize=(6.5, 2.5))
                 ax2.plot(monthly_trend["Month"], monthly_trend["Jumlah (RM)"], marker="o", color="#4da6ff", linewidth=2)
