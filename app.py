@@ -20,36 +20,34 @@ def check_password():
         st.session_state["authenticated"] = False
 
     if not st.session_state["authenticated"]:
-        # Gaya CSS Khas untuk memusatkan skrin log masuk di tengah-tengah telefon
         st.html("""
             <style>
-            .login-container {
+            .login-box {
                 display: flex;
                 flex-direction: column;
                 align-items: center;
                 justify-content: center;
                 text-align: center;
-                margin-top: 15vh;
+                margin-top: 12vh;
             }
             .login-title {
                 font-size: 32px !important;
                 font-weight: 700 !important;
-                margin-bottom: 20px !important;
+                color: #ffffff;
+                margin-bottom: 12px !important;
             }
             .login-subtitle {
-                font-size: 20px !important;
+                font-size: 18px !important;
                 font-weight: 500 !important;
-                color: #e0e0e0 !important;
-                margin-bottom: 15px !important;
+                color: #b0b0b0 !important;
+                margin-bottom: 20px !important;
             }
             </style>
-        """)
-        st.markdown("""
-            <div class="login-container">
+            <div class="login-box">
                 <div class="login-title">💰 Money Manager</div>
                 <div class="login-subtitle">🔒 Enter Security PIN</div>
             </div>
-        """, unsafe_allow_html=True)
+        """)
         
         pin_input = st.text_input("PIN", type="password", label_visibility="collapsed", placeholder="Enter your PIN")
         if st.button("Unlock App", use_container_width=True, type="primary"):
@@ -60,10 +58,9 @@ def check_password():
                 st.error("Invalid PIN! Access denied.")
         st.stop()
 
-# Run password check immediately
 check_password()
 
-# --- CUSTOM CSS FOR COMPACT GRID & PERFECT MOBILE TABS ---
+# --- CUSTOM CSS: COMPACT TOP HEADER, BORDERED TABS & METRIC CARDS ---
 st.html("""
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
     <style>
@@ -71,87 +68,101 @@ st.html("""
         font-family: 'Roboto', sans-serif !important;
     }
     
+    /* Remove top empty space below Streamlit header bar */
     .main .block-container {
-        padding-top: 1rem !important;
-        padding-bottom: 105px !important;
+        padding-top: 0.2rem !important;
+        padding-bottom: 90px !important;
+        max-width: 100% !important;
     }
     
+    /* Larger Header Title Pushed to the Top */
     .header-title {
         text-align: center !important;
-        font-size: 24px !important;
+        font-size: 28px !important;
         font-weight: 700 !important;
         color: #ffffff;
-        margin-top: -10px !important;
-        margin-bottom: 15px !important;
+        margin-top: -18px !important;
+        margin-bottom: 12px !important;
         letter-spacing: 0.5px;
     }
     
+    /* Compact 2-Column Metric Cards */
     .metric-container {
-        background: linear-gradient(145deg, #1e1e1e, #252525);
+        background: linear-gradient(145deg, #1a1a1a, #242424);
         border-radius: 10px;
-        padding: 8px 12px;
+        padding: 9px 12px;
         margin-bottom: 6px;
-        border: 1px solid #333;
-        box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+        border: 1px solid #363636;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.35);
     }
     .metric-label {
-        font-size: 9px !important;
-        color: #a0a0a0;
+        font-size: 9.5px !important;
+        color: #a8a8a8;
         text-transform: uppercase;
         font-weight: 500;
         letter-spacing: 0.5px;
     }
     .metric-value {
-        font-size: 13px !important;
+        font-size: 14px !important;
         font-weight: 700;
         color: #ffffff;
-        margin-top: 1px;
+        margin-top: 2px;
     }
 
-    /* Fixed Bottom Navigation Bar (Optimized with Vertical Stack Emojis) */
+    /* Professional Bordered Navigation Tabs (Fits 5 Tabs Without Scroll) */
     div[data-testid="stTabs"] > div[role="tablist"] {
-        position: fixed;
-        bottom: 0;
-        left: 0;
-        right: 0;
-        background-color: #121212;
-        border-top: 1px solid #2c2c2c;
-        z-index: 999999;
-        display: flex;
-        justify-content: space-around;
-        padding: 6px 2px 12px 2px;
-        box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.5);
+        display: flex !important;
+        justify-content: space-between !important;
+        gap: 5px !important;
+        background-color: #141414 !important;
+        padding: 6px !important;
+        border-radius: 12px !important;
+        border: 1px solid #2e2e2e !important;
+        margin-bottom: 12px !important;
+        overflow-x: hidden !important;
     }
     
     div[data-testid="stTabs"] button[role="tab"] {
-        flex: 1;
-        display: flex;
-        flex-direction: column !important; /* Forces vertical layout (Emoji on top, text below) */
-        align-items: center;
-        justify-content: center;
-        padding: 4px 1px !important;
-        margin: 0 !important;
-        color: #888888 !important;
-        border: none !important;
-        background: transparent !important;
+        flex: 1 1 0px !important;
         min-width: 0 !important;
+        height: 36px !important;
+        padding: 4px 2px !important;
+        margin: 0 !important;
+        border-radius: 8px !important;
+        border: 1px solid #333333 !important;
+        background-color: #1f1f1f !important;
+        color: #9e9e9e !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        transition: all 0.2s ease !important;
     }
     
     div[data-testid="stTabs"] button[role="tab"] p {
-        font-size: 10px !important;
-        font-weight: 500 !important;
+        font-size: 11.5px !important;
+        font-weight: 600 !important;
         margin: 0 !important;
-        line-height: 1.2 !important;
         text-align: center !important;
-        white-space: nowrap;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
     }
     
+    /* Active Tab Border & Glow */
     div[data-testid="stTabs"] button[role="tab"][aria-selected="true"] {
-        color: #4da6ff !important;
+        background-color: #1a365d !important;
+        border: 1px solid #4da6ff !important;
+        color: #ffffff !important;
+        box-shadow: 0 2px 6px rgba(77, 166, 255, 0.25) !important;
     }
     div[data-testid="stTabs"] button[role="tab"][aria-selected="true"] p {
         font-weight: 700 !important;
-        color: #4da6ff !important;
+        color: #ffffff !important;
+    }
+    
+    /* Hide default red underline on tabs */
+    div[data-testid="stTabs"] div[data-baseweb="tab-highlight"] {
+        display: none !important;
     }
     </style>
 """)
@@ -159,7 +170,6 @@ st.html("""
 # --- GOOGLE SHEETS CONNECTION ---
 conn = st.connection("gsheets", type=GSheetsConnection)
 
-# English Category Icons & Mapping (Compatible with legacy Malay records)
 CATEGORY_ICONS = {
     "Food & Dining": "🍔 Food & Dining",
     "Makanan & Minuman": "🍔 Food & Dining",
@@ -237,7 +247,7 @@ def save_data(df, worksheet_name):
             st.error(f"Error saving data: {e}")
         return False
 
-# Load all data from existing Google Sheets tabs
+# Load all data
 df_all_records = load_data("Perbelanjaan", ["Tarikh", "Kategori", "Jumlah (RM)", "Nota"])
 df_savings = load_data("Simpanan", ["Platform", "Jumlah Simpanan (RM)"])
 df_debts = load_data("Hutang", ["Nama Hutang", "Jumlah Hutang (RM)"])
@@ -251,7 +261,7 @@ if not df_budget.empty and "Had Bajet (RM)" in df_budget.columns:
     except Exception:
         current_budget_limit = 1500.00
 
-# Automatically separate Income and Expense records
+# Separate Income and Expense records
 if not df_all_records.empty:
     df_all_records["Cat_Str"] = df_all_records["Kategori"].astype(str)
     mask_income = df_all_records["Cat_Str"].str.startswith(("💵 Pendapatan", "💵 Income"))
@@ -261,6 +271,29 @@ if not df_all_records.empty:
 else:
     df_income = pd.DataFrame(columns=["Tarikh", "Kategori", "Jumlah (RM)", "Nota"])
     df_expenses = pd.DataFrame(columns=["Tarikh", "Kategori", "Jumlah (RM)", "Nota"])
+
+# --- POP-UP MODAL DIALOG FOR QUICK ADD TRANSACTION ---
+@st.dialog("➕ Quick Add Transaction")
+def quick_add_modal():
+    q_type = st.radio("Transaction Type", ["Expense", "Income"], horizontal=True)
+    q_col1, q_col2 = st.columns(2)
+    q_date = q_col1.date_input("Date", datetime.date.today())
+    q_amt = q_col2.number_input("Amount (RM)", min_value=0.01, step=1.0, format="%.2f")
+    
+    if q_type == "Expense":
+        q_cat = st.selectbox("Category", EXPENSE_CATEGORIES)
+    else:
+        q_cat = st.selectbox("Source", INCOME_CATEGORIES)
+        
+    q_note = st.text_input("Note / Description", placeholder="e.g., Lunch, Groceries, Grab")
+    
+    if st.button("💾 Save Transaction", use_container_width=True, type="primary"):
+        new_row = pd.DataFrame([{"Tarikh": str(q_date), "Kategori": q_cat, "Jumlah (RM)": q_amt, "Nota": q_note}])
+        updated_records = pd.concat([df_all_records, new_row], ignore_index=True)
+        if save_data(updated_records, "Perbelanjaan"):
+            st.success("Transaction saved!")
+            time.sleep(0.8)
+            st.rerun()
 
 # --- TOP HEADER ---
 st.markdown('<div class="header-title">💰 Money Manager</div>', unsafe_allow_html=True)
@@ -422,16 +455,16 @@ elif menu == "Set Monthly Budget":
             time.sleep(1)
             st.rerun()
 
-# --- FIXED BOTTOM TABS (Saves Screen Estate) ---
+# --- 5 BORDERED NAVIGATION TABS (NO EMOJI, ZERO SCROLL) ---
 tab_home, tab_tx, tab_analytics, tab_goals, tab_assets = st.tabs([
-    "🏠\nHome", 
-    "📝\nHistory", 
-    "📈\nAnalytics", 
-    "🎯\nGoals", 
-    "🏦\nPortfolio"
+    "Home", 
+    "History", 
+    "Analytics", 
+    "Goals", 
+    "Portfolio"
 ])
 
-# 1. HOME TAB (Main Dashboard + Quick Add with Auto-Focus JS)
+# 1. HOME TAB
 with tab_home:
     col_left, col_right = st.columns(2)
 
@@ -464,49 +497,11 @@ with tab_home:
         st.success(f"✅ Budget Safe: {budget_pct:.1f}% (Remaining: RM {rem_budget:,.2f})")
     st.progress(min(budget_pct / 100.0, 1.0))
 
-    # JavaScript Smooth Scroll to input form when Quick Add is opened
-    st.html("""
-        <div id="quick-add-target"></div>
-        <script>
-        // Listen to expander click to trigger automatic smooth scrolling on phones
-        const expanders = window.parent.document.querySelectorAll('div[data-testid="stExpander"]');
-        expanders.forEach(exp => {
-            exp.addEventListener('click', () => {
-                setTimeout(() => {
-                    const el = window.parent.document.getElementById('quick-add-target');
-                    if(el) {
-                        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                    }
-                }, 150);
-            });
-        });
-        </script>
-    """)
+    # Instant Pop-Up Modal Button (No scrolling needed!)
+    if st.button("➕ Quick Add Transaction", use_container_width=True, type="primary"):
+        quick_add_modal()
 
-    # Quick Add Transaction
-    quick_add_expanded = st.expander("➕ Quick Add Transaction")
-    
-    with quick_add_expanded:
-        q_type = st.radio("Type", ["Expense", "Income"], horizontal=True)
-        q_col1, q_col2 = st.columns(2)
-        q_date = q_col1.date_input("Date", datetime.date.today(), key="q_date")
-        q_amt = q_col2.number_input("Amount (RM)", min_value=0.01, step=1.0, format="%.2f", key="q_amt")
-        
-        if q_type == "Expense":
-            q_cat = st.selectbox("Category", EXPENSE_CATEGORIES, key="q_cat_exp")
-        else:
-            q_cat = st.selectbox("Source", INCOME_CATEGORIES, key="q_cat_inc")
-            
-        q_note = st.text_input("Note", placeholder="e.g., Coffee, Groceries", key="q_note")
-        if st.button("💾 Save Transaction", use_container_width=True, type="primary"):
-            new_row = pd.DataFrame([{"Tarikh": str(q_date), "Kategori": q_cat, "Jumlah (RM)": q_amt, "Nota": q_note}])
-            df_all_records = pd.concat([df_all_records, new_row], ignore_index=True)
-            if save_data(df_all_records, "Perbelanjaan"):
-                st.success("Transaction saved!")
-                time.sleep(1)
-                st.rerun()
-
-# 2. HISTORY TAB (Transactions)
+# 2. HISTORY TAB
 with tab_tx:
     st.subheader("📝 Transaction History")
     if not df_all_records.empty:
@@ -596,7 +591,7 @@ with tab_goals:
     else:
         st.info("No savings goals set yet. Open the sidebar menu to create one.")
 
-# 5. PORTFOLIO TAB (Assets & Liabilities)
+# 5. PORTFOLIO TAB
 with tab_assets:
     st.subheader("🏦 Assets & Liabilities")
     c1, c2 = st.columns(2)
