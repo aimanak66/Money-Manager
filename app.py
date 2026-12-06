@@ -52,7 +52,7 @@ st.markdown("""
 
 # --- SISTEM PIN KESELAMATAN ---
 def periksa_kata_laluan():
-    KATA_LALUAN_RAHSIA = st.secrets.get()
+    KATA_LALUAN_RAHSIA = st.secrets.get("password","061022")
     if "autentikasi" not in st.session_state:
         st.session_state["autentikasi"] = False
 
