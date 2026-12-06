@@ -257,9 +257,9 @@ def quick_add_modal():
     else:
         q_cat = st.selectbox("Source", INCOME_CATEGORIES)
         
-    q_note = st.text_input("Note / Description", placeholder="e.g., Lunch, Groceries, Grab")
+    q_note = st.text_input("Note", placeholder="e.g., Lunch, Groceries, Grab")
     
-    if st.button("💾 Save Transaction", use_container_width=True, type="primary"):
+    if st.button("Save", use_container_width=True, type="primary"):
         new_row = pd.DataFrame([{"Tarikh": str(q_date), "Kategori": q_cat, "Jumlah (RM)": q_amt, "Nota": q_note}])
         updated_records = pd.concat([df_all_records, new_row], ignore_index=True)
         if save_data(updated_records, "Perbelanjaan"):
