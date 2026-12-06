@@ -20,8 +20,37 @@ def check_password():
         st.session_state["authenticated"] = False
 
     if not st.session_state["authenticated"]:
-        st.markdown("<h2 style='text-align: center;'>💰 Money Manager</h2>", unsafe_allow_html=True)
-        st.subheader("🔒 Enter Security PIN")
+        # Gaya CSS Khas untuk memusatkan skrin log masuk di tengah-tengah telefon
+        st.html("""
+            <style>
+            .login-container {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                text-align: center;
+                margin-top: 15vh;
+            }
+            .login-title {
+                font-size: 32px !important;
+                font-weight: 700 !important;
+                margin-bottom: 20px !important;
+            }
+            .login-subtitle {
+                font-size: 20px !important;
+                font-weight: 500 !important;
+                color: #e0e0e0 !important;
+                margin-bottom: 15px !important;
+            }
+            </style>
+        """)
+        st.markdown("""
+            <div class="login-container">
+                <div class="login-title">💰 Money Manager</div>
+                <div class="login-subtitle">🔒 Enter Security PIN</div>
+            </div>
+        """, unsafe_allow_html=True)
+        
         pin_input = st.text_input("PIN", type="password", label_visibility="collapsed", placeholder="Enter your PIN")
         if st.button("Unlock App", use_container_width=True, type="primary"):
             if pin_input == str(SECRET_PIN):
@@ -34,7 +63,7 @@ def check_password():
 # Run password check immediately
 check_password()
 
-# --- CUSTOM CSS (Using st.html to prevent any markdown rendering leaks) ---
+# --- CUSTOM CSS FOR COMPACT GRID & PERFECT MOBILE TABS ---
 st.html("""
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
     <style>
@@ -79,6 +108,7 @@ st.html("""
         margin-top: 1px;
     }
 
+    /* Fixed Bottom Navigation Bar (Optimized for no emoji & zero horizontal scroll) */
     div[data-testid="stTabs"] > div[role="tablist"] {
         position: fixed;
         bottom: 0;
@@ -89,7 +119,7 @@ st.html("""
         z-index: 999999;
         display: flex;
         justify-content: space-around;
-        padding: 6px 4px 10px 4px;
+        padding: 6px 2px 10px 2px;
         box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.5);
     }
     
@@ -99,19 +129,21 @@ st.html("""
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        padding: 6px 2px !important;
+        padding: 6px 1px !important;
         margin: 0 !important;
         color: #888888 !important;
         border: none !important;
         background: transparent !important;
+        min-width: 0 !important; /* Prevents overflow */
     }
     
     div[data-testid="stTabs"] button[role="tab"] p {
-        font-size: 10px !important;
+        font-size: 9.5px !important; /* Slightly smaller for mobile safe-fit */
         font-weight: 500 !important;
         margin: 0 !important;
-        line-height: 1.3 !important;
+        line-height: 1.2 !important;
         text-align: center !important;
+        white-space: nowrap;
     }
     
     div[data-testid="stTabs"] button[role="tab"][aria-selected="true"] {
@@ -311,7 +343,7 @@ elif menu == "Manage Savings":
     
     if st.sidebar.button("💾 Update Savings", use_container_width=True):
         if platform:
-            if not df_savings.empty and platform in df_savings["Platform"].values:
+            if not df_savings.empty && platform in df_savings["Platform"].values:
                 df_savings.loc[df_savings["Platform"] == platform, "Jumlah Simpanan (RM)"] = sav_amt
             else:
                 df_savings = pd.concat([df_savings, pd.DataFrame([{"Platform": platform, "Jumlah Simpanan (RM)": sav_amt}])], ignore_index=True)
@@ -390,16 +422,16 @@ elif menu == "Set Monthly Budget":
             time.sleep(1)
             st.rerun()
 
-# --- BOTTOM NAVIGATION BAR TABS (5 TABS WITH HOME ICON) ---
+# --- NO-EMOJI FIXED BOTTOM TABS (Saves Screen Estate) ---
 tab_home, tab_tx, tab_analytics, tab_goals, tab_assets = st.tabs([
-    "🏠 Home", 
-    "📝 History", 
-    "📈 Analytics", 
-    "🎯 Goals", 
-    "🏦 Portfolio"
+    "Home", 
+    "History", 
+    "Analytics", 
+    "Goals", 
+    "Portfolio"
 ])
 
-# 1. HOME TAB (Main Dashboard + Quick Add)
+# 1. HOME TAB (Main Dashboard + Quick Add with Auto-Focus)
 with tab_home:
     col_left, col_right = st.columns(2)
 
@@ -432,8 +464,13 @@ with tab_home:
         st.success(f"✅ Budget Safe: {budget_pct:.1f}% (Remaining: RM {rem_budget:,.2f})")
     st.progress(min(budget_pct / 100.0, 1.0))
 
-    # Quick Add Transaction Expander right on the Home Screen
-    with st.expander("➕ Quick Add Transaction"):
+    # Quick Add Transaction with Anchor link for seamless auto-scrolling
+    quick_add_expanded = st.expander("➕ Quick Add Transaction")
+    
+    # Anchor target
+    st.markdown("<div id='quick-add-anchor'></div>", unsafe_allow_html=True)
+    
+    with quick_add_expanded:
         q_type = st.radio("Type", ["Expense", "Income"], horizontal=True)
         q_col1, q_col2 = st.columns(2)
         q_date = q_col1.date_input("Date", datetime.date.today(), key="q_date")
