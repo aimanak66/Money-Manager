@@ -50,24 +50,32 @@ st.markdown("""
     </style>
     """, unsafe_allow_html=True)
 
-# --- SISTEM PIN KESELAMATAN ---
+# --- SISTEM PIN KESELAMATAN (PROFESIONAL & SULIT) ---
 def periksa_kata_laluan():
-    KATA_LALUAN_RAHSIA = st.secrets.get("password","061022")
+    # Mengambil PIN terus dari Secrets tanpa meletakkan sebarang nilai default di sini
+    KATA_LALUAN_RAHSIA = st.secrets.get("password")
+    
+    # Jika anda belum menetapkan password di Secrets, sistem akan memaklumkan anda
+    if not KATA_LALUAN_RAHSIA:
+        st.error("🔑 Ralat Keselamatan: Sila tetapkan pemboleh ubah 'password' di dalam ruangan Secrets Streamlit Cloud terlebih dahulu.")
+        st.stop()
+        
     if "autentikasi" not in st.session_state:
         st.session_state["autentikasi"] = False
 
     if not st.session_state["autentikasi"]:
         st.markdown('<div class="header-title">💰 Money Manager</div>', unsafe_allow_html=True)
-        st.subheader("🔒 Password ??")
+        st.subheader("🔒 Sila Masukkan PIN Keselamatan")
         pin_input = st.text_input("PIN", type="password", label_visibility="collapsed")
         if st.button("Log Masuk", use_container_width=True):
-            if pin_input == KATA_LALUAN_RAHSIA:
+            if pin_input == str(KATA_LALUAN_RAHSIA):
                 st.session_state["autentikasi"] = True
                 st.rerun()
             else:
-                st.error("PIN tidak sah! Sila cuba lagi.")
-        st.stop()
+                st.error("PIN tidak sah! Akses ditolak.")
+        st.stop()  # Menyekat semua proses seterusnya jika belum login
 
+# Jalankan semakan keselamatan PIN
 periksa_kata_laluan()
 
 # --- SAMBUNGAN GOOGLE SHEETS ---
