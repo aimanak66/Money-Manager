@@ -5,41 +5,10 @@ import time
 import matplotlib.pyplot as plt
 from streamlit_gsheets import GSheetsConnection
 
+# Page Configuration
 st.set_page_config(page_title="Money Manager", page_icon="💰", layout="wide")
 
-def inject_css():
-    css_code = (
-        "<style>"
-        "@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap');"
-        "html, body, [class*='css'], .stMarkdown, p, div { font-family: 'Roboto', sans-serif !important; }"
-        "header[data-testid='stHeader'], .stAppHeader, [data-testid='stToolbar'], [data-testid='stDecoration'], [data-testid='stStatusWidget'] { display: none !important; height: 0px !important; visibility: hidden !important; }"
-        ".stApp, [data-testid='stAppViewContainer'], section.main { padding-top: 0px !important; margin-top: 0px !important; }"
-        "[data-testid='stAppViewBlockContainer'], [data-testid='stMainBlockContainer'], .stMainBlockContainer, .main .block-container, .block-container { padding-top: 0.4rem !important; margin-top: -5px !important; padding-bottom: 40px !important; padding-left: 0.8rem !important; padding-right: 0.8rem !important; max-width: 100% !important; }"
-        ".login-container { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; margin-top: 15vh; }"
-        ".login-title { font-size: 32px !important; font-weight: 700 !important; color: #ffffff; margin-bottom: 16px !important; }"
-        ".login-subtitle { font-size: 20px !important; font-weight: 500 !important; color: #e0e0e0 !important; margin-bottom: 15px !important; }"
-        ".header-title { text-align: center !important; font-size: 26px !important; font-weight: 700 !important; color: #ffffff; margin-top: 0px !important; padding-top: 4px !important; margin-bottom: 10px !important; letter-spacing: 0.5px; display: block !important; }"
-        ".metric-container { background: linear-gradient(145deg, #1a1a1a, #242424); border-radius: 10px; padding: 9px 12px; margin-bottom: 6px; border: 1px solid #363636; box-shadow: 0 2px 5px rgba(0,0,0,0.35); }"
-        ".metric-label { font-size: 9.5px !important; color: #a8a8a8; text-transform: uppercase; font-weight: 500; letter-spacing: 0.5px; }"
-        ".metric-value { font-size: 14px !important; font-weight: 700; color: #ffffff; margin-top: 2px; }"
-        "div[data-testid='stTabs'] { width: 100% !important; display: flex !important; flex-direction: column !important; align-items: center !important; }"
-        "div[data-testid='stTabs'] > div[role='tablist'] { display: flex !important; justify-content: center !important; align-items: center !important; width: 100% !important; gap: 4px !important; background-color: #141414 !important; padding: 6px !important; border-radius: 12px !important; border: 1px solid #2e2e2e !important; margin: 0 auto 10px auto !important; overflow-x: hidden !important; }"
-        "div[data-testid='stTabs'] button[role='tab'] { flex: 1 1 0px !important; min-width: 0 !important; height: 50px !important; padding: 2px 1px !important; margin: 0 !important; border-radius: 8px !important; border: 1px solid #333333 !important; background-color: #1f1f1f !important; color: #9e9e9e !important; display: flex !important; align-items: center !important; justify-content: center !important; text-align: center !important; }"
-        "div[data-testid='stTabs'] button[role='tab'] > div { display: flex !important; align-items: center !important; justify-content: center !important; width: 100% !important; }"
-        "div[data-testid='stTabs'] button[role='tab'] p { font-size: 18px !important; font-weight: 700 !important; margin: 0 auto !important; text-align: center !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; line-height: 1 !important; }"
-        "div[data-testid='stTabs'] button[role='tab'][aria-selected='true'] { background-color: #1a365d !important; border: 1px solid #4da6ff !important; color: #ffffff !important; box-shadow: 0 2px 6px rgba(77, 166, 255, 0.25) !important; }"
-        "div[data-testid='stTabs'] button[role='tab'][aria-selected='true'] p { font-weight: 700 !important; color: #ffffff !important; font-size: 18px !important; }"
-        "div[data-testid='stTabs'] div[data-baseweb='tab-highlight'] { display: none !important; }"
-        "div[data-testid='stTabs'] div[data-baseweb='tab-panel'] { width: 100% !important; }"
-        "</style>"
-    )
-    if hasattr(st, "html"):
-        st.html(css_code)
-    else:
-        st.markdown(css_code, unsafe_allow_html=True)
-
-inject_css()
-
+# --- SECURITY PIN AUTHENTICATION ---
 def check_password():
     SECRET_PIN = st.secrets.get("password")
     
@@ -51,7 +20,37 @@ def check_password():
         st.session_state["authenticated"] = False
 
     if not st.session_state["authenticated"]:
-        st.markdown("<div class='login-container'><div class='login-title'>💰 Money Manager</div><div class='login-subtitle'>🔒 Enter Security PIN</div></div>", unsafe_allow_html=True)
+        st.html("""
+            <style>
+            .login-container {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                text-align: center;
+                margin-top: 15vh;
+            }
+            .login-title {
+                font-size: 32px !important;
+                font-weight: 700 !important;
+                color: #ffffff;
+                margin-bottom: 16px !important;
+            }
+            .login-subtitle {
+                font-size: 20px !important;
+                font-weight: 500 !important;
+                color: #e0e0e0 !important;
+                margin-bottom: 15px !important;
+            }
+            </style>
+        """)
+        st.markdown("""
+            <div class="login-container">
+                <div class="login-title">💰 Money Manager</div>
+                <div class="login-subtitle">🔒 Enter Security PIN</div>
+            </div>
+        """, unsafe_allow_html=True)
+        
         pin_input = st.text_input("PIN", type="password", label_visibility="collapsed", placeholder="Enter your PIN")
         if st.button("Unlock App", use_container_width=True, type="primary"):
             if pin_input == str(SECRET_PIN):
@@ -61,13 +60,164 @@ def check_password():
                 st.error("Invalid PIN! Access denied.")
         st.stop()
 
+# Run password check immediately
 check_password()
 
-# Paparkan tajuk utama dengan jelas di bahagian paling atas
-st.markdown("<div class='header-title'>💰 Money Manager</div>", unsafe_allow_html=True)
+# --- BULLETPROOF CSS INJECTION (Centers tabs & sets tab font to 18px with borders) ---
+st.html("""
+    <style>
+    @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap');
+    
+    html, body, [class*='css'], .stMarkdown, p, div {
+        font-family: 'Roboto', sans-serif !important;
+    }
+    
+    header[data-testid='stHeader'],
+    .stAppHeader,
+    [data-testid='stToolbar'],
+    [data-testid='stDecoration'],
+    [data-testid='stStatusWidget'] {
+        display: none !important;
+        height: 0px !important;
+        visibility: hidden !important;
+    }
+    
+    .stApp, [data-testid='stAppViewContainer'], section.main {
+        padding-top: 0px !important;
+        margin-top: 0px !important;
+    }
+    
+    [data-testid='stAppViewBlockContainer'],
+    [data-testid='stMainBlockContainer'],
+    .stMainBlockContainer,
+    .main .block-container,
+    .block-container {
+        padding-top: 0.4rem !important;
+        margin-top: -15px !important;
+        padding-bottom: 90px !important;
+        padding-left: 0.8rem !important;
+        padding-right: 0.8rem !important;
+        max-width: 100% !important;
+    }
+    
+    .header-title {
+        text-align: center !important;
+        font-size: 26px !important;
+        font-weight: 700 !important;
+        color: #ffffff;
+        margin-top: 0px !important;
+        padding-top: 4px !important;
+        margin-bottom: 10px !important;
+        letter-spacing: 0.5px;
+        display: block !important;
+    }
+    
+    .metric-container {
+        background: linear-gradient(145deg, #1a1a1a, #242424);
+        border-radius: 10px;
+        padding: 9px 12px;
+        margin-bottom: 6px;
+        border: 1px solid #363636;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.35);
+    }
+    .metric-label {
+        font-size: 9.5px !important;
+        color: #a8a8a8;
+        text-transform: uppercase;
+        font-weight: 500;
+        letter-spacing: 0.5px;
+    }
+    .metric-value {
+        font-size: 14px !important;
+        font-weight: 700;
+        color: #ffffff;
+        margin-top: 2px;
+    }
 
+    /* 1. KONTENA TAB NAVIGASI DI TENGAH SKRIN */
+    div[data-testid='stTabs'] {
+        width: 100% !important;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+    }
+
+    div[data-testid='stTabs'] > div[role='tablist'] {
+        display: flex !important;
+        justify-content: center !important;
+        align-items: center !important;
+        width: 100% !important;
+        gap: 5px !important;
+        background-color: #141414 !important;
+        padding: 6px !important;
+        border-radius: 12px !important;
+        border: 1px solid #2e2e2e !important;
+        margin: 0 auto 10px auto !important;
+        overflow-x: hidden !important;
+    }
+    
+    /* 2. GAYA BULLETPROOF UNTUK BUTANG TAB STREAMLIT BASEWEB */
+    div[data-testid='stTabs'] button[data-baseweb='tab'],
+    div[data-testid='stTabs'] button[role='tab'] {
+        flex: 1 1 0px !important;
+        min-width: 0 !important;
+        height: 50px !important;
+        padding: 2px 1px !important;
+        margin: 0 !important;
+        border-radius: 8px !important;
+        border: 1px solid #333333 !important;
+        background-color: #1f1f1f !important;
+        color: #9e9e9e !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        text-align: center !important;
+    }
+    
+    /* Menyasar teks di dalam butang tab Streamlit dengan saiz 18px */
+    div[data-testid='stTabs'] button[data-baseweb='tab'] p,
+    div[data-testid='stTabs'] button[role='tab'] p,
+    div[data-testid='stTabs'] button[data-baseweb='tab'] span,
+    div[data-testid='stTabs'] button[role='tab'] span {
+        font-size: 18px !important; /* Diperbesarkan kepada 18px */
+        font-weight: 700 !important;
+        margin: 0 auto !important;
+        text-align: center !important;
+        white-space: nowrap !important;
+        overflow: hidden !important;
+        text-overflow: ellipsis !important;
+        line-height: 1 !important;
+    }
+    
+    /* GAYA TAB AKTIF (SELESTED TAB) */
+    div[data-testid='stTabs'] button[data-baseweb='tab'][aria-selected='true'],
+    div[data-testid='stTabs'] button[role='tab'][aria-selected='true'] {
+        background-color: #1a365d !important;
+        border: 1px solid #4da6ff !important;
+        color: #ffffff !important;
+        box-shadow: 0 2px 6px rgba(77, 166, 255, 0.25) !important;
+    }
+    
+    div[data-testid='stTabs'] button[data-baseweb='tab'][aria-selected='true'] p,
+    div[data-testid='stTabs'] button[role='tab'][aria-selected='true'] p {
+        font-weight: 700 !important;
+        color: #ffffff !important;
+    }
+    
+    div[data-testid='stTabs'] div[data-baseweb='tab-highlight'] {
+        display: none !important;
+    }
+    
+    div[data-testid='stTabs'] div[data-baseweb='tab-panel'] {
+        width: 100% !important;
+    }
+    </style>
+""")
+
+# --- GOOGLE SHEETS CONNECTION ---
 conn = st.connection("gsheets", type=GSheetsConnection)
 
+# English Category Icons & Mapping (Compatible with legacy Malay records)
 CATEGORY_ICONS = {
     "Food & Dining": "🍔 Food & Dining",
     "Makanan & Minuman": "🍔 Food & Dining",
@@ -145,6 +295,7 @@ def save_data(df, worksheet_name):
             st.error(f"Error saving data: {e}")
         return False
 
+# Load all data from Google Sheets
 df_all_records = load_data("Perbelanjaan", ["Tarikh", "Kategori", "Jumlah (RM)", "Nota"])
 df_savings = load_data("Simpanan", ["Platform", "Jumlah Simpanan (RM)"])
 df_debts = load_data("Hutang", ["Nama Hutang", "Jumlah Hutang (RM)"])
@@ -168,6 +319,7 @@ else:
     df_income = pd.DataFrame(columns=["Tarikh", "Kategori", "Jumlah (RM)", "Nota"])
     df_expenses = pd.DataFrame(columns=["Tarikh", "Kategori", "Jumlah (RM)", "Nota"])
 
+# --- NEW TRANSACTION MODAL ---
 @st.dialog("➕ New Transaction")
 def quick_add_modal():
     q_type = st.radio("Transaction Type", ["Expense", "Income"], horizontal=True)
@@ -190,6 +342,10 @@ def quick_add_modal():
             time.sleep(0.8)
             st.rerun()
 
+# --- DISPLAY TOP HEADER ---
+st.markdown("<div class='header-title'>💰 Money Manager</div>", unsafe_allow_html=True)
+
+# --- CALCULATE METRICS ---
 total_savings = pd.to_numeric(df_savings["Jumlah Simpanan (RM)"], errors="coerce").fillna(0).sum() if not df_savings.empty else 0.0
 total_debts = pd.to_numeric(df_debts["Jumlah Hutang (RM)"], errors="coerce").fillna(0).sum() if not df_debts.empty else 0.0
 net_worth = total_savings - total_debts
@@ -212,6 +368,7 @@ if not df_income.empty:
 
 net_cashflow = monthly_income - monthly_expenses
 
+# --- SIDEBAR ---
 st.sidebar.header("⚙️ Management")
 menu = st.sidebar.selectbox("Select Action", [
     "Add Expense", 
@@ -345,6 +502,7 @@ elif menu == "Set Monthly Budget":
             time.sleep(1)
             st.rerun()
 
+# --- TABS ---
 tab_home, tab_tx, tab_analytics, tab_goals, tab_assets = st.tabs([
     "Home", 
     "History", 
@@ -353,9 +511,9 @@ tab_home, tab_tx, tab_analytics, tab_goals, tab_assets = st.tabs([
     "Portfolio"
 ])
 
+# 1. HOME TAB
 with tab_home:
     col_left, col_right = st.columns(2)
-
     with col_left:
         st.markdown(f"<div class='metric-container'><div class='metric-label'>🏦 Total Savings</div><div class='metric-value'>RM {total_savings:,.2f}</div></div>", unsafe_allow_html=True)
     with col_right:
@@ -387,11 +545,12 @@ with tab_home:
     if st.button("➕ New Transaction", use_container_width=True, type="primary"):
         quick_add_modal()
 
+# 2. HISTORY TAB
 with tab_tx:
     st.subheader("📝 Transaction History")
     if not df_all_records.empty:
         df_all_records["Kategori"] = df_all_records["Kategori"].apply(format_category_icon)
-
+    
     edited_records = st.data_editor(
         df_all_records, 
         num_rows="dynamic", 
@@ -411,6 +570,7 @@ with tab_tx:
             time.sleep(1)
             st.rerun()
 
+# 3. ANALYTICS TAB
 with tab_analytics:
     if not df_expenses.empty and "Tarikh" in df_expenses.columns:
         df_exp_an = df_expenses.copy()
@@ -462,6 +622,7 @@ with tab_analytics:
     else:
         st.info("No expense data yet. Add your first expense to view analytics.")
 
+# 4. GOALS TAB
 with tab_goals:
     st.subheader("🎯 Savings Goals (Sinking Funds)")
     if not df_goals.empty:
@@ -478,6 +639,7 @@ with tab_goals:
     else:
         st.info("No savings goals set yet. Open the sidebar menu to create one.")
 
+# 5. PORTFOLIO TAB
 with tab_assets:
     st.subheader("🏦 Assets & Liabilities")
     c1, c2 = st.columns(2)
