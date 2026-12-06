@@ -289,7 +289,7 @@ if not df_income.empty:
 
 net_cashflow = monthly_income - monthly_expenses
 
-st.sidebar.header("⚙️ Management")
+st.sidebar.header("Management")
 menu = st.sidebar.selectbox("Select Action", [
     "Add Expense", 
     "Add Income", 
