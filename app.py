@@ -8,7 +8,7 @@ from streamlit_gsheets import GSheetsConnection
 # Page Configuration
 st.set_page_config(page_title="Money Manager", page_icon="💰", layout="wide")
 
-# --- SECURITY PIN AUTHENTICATION (MUST BE FIRST) ---
+# --- SECURITY PIN AUTHENTICATION ---
 def check_password():
     SECRET_PIN = st.secrets.get("password")
     
@@ -34,55 +34,51 @@ def check_password():
 # Run password check immediately
 check_password()
 
-# --- CUSTOM CSS (Only loaded AFTER successful login to prevent CSS leaks) ---
-st.markdown("""
+# --- CUSTOM CSS (Using st.html to prevent any markdown rendering leaks) ---
+st.html("""
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
     <style>
     html, body, [class*="css"], .stMarkdown, p, div {
         font-family: 'Roboto', sans-serif !important;
     }
     
-    /* Add bottom padding so content isn't covered by the fixed bottom nav bar */
     .main .block-container {
-        padding-top: 1.5rem !important;
+        padding-top: 1rem !important;
         padding-bottom: 95px !important;
     }
     
-    /* Centered Top Header */
     .header-title {
         text-align: center !important;
-        font-size: 26px !important;
+        font-size: 24px !important;
         font-weight: 700 !important;
         color: #ffffff;
-        margin-top: -20px !important;
-        margin-bottom: 16px !important;
+        margin-top: -10px !important;
+        margin-bottom: 15px !important;
         letter-spacing: 0.5px;
     }
     
-    /* Compact Professional Metric Cards */
     .metric-container {
         background: linear-gradient(145deg, #1e1e1e, #252525);
-        border-radius: 12px;
-        padding: 10px 12px;
-        margin-bottom: 8px;
+        border-radius: 10px;
+        padding: 8px 12px;
+        margin-bottom: 6px;
         border: 1px solid #333;
-        box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+        box-shadow: 0 2px 4px rgba(0,0,0,0.3);
     }
     .metric-label {
-        font-size: 10px !important;
+        font-size: 9px !important;
         color: #a0a0a0;
         text-transform: uppercase;
         font-weight: 500;
-        letter-spacing: 0.6px;
+        letter-spacing: 0.5px;
     }
     .metric-value {
-        font-size: 15px !important;
+        font-size: 13px !important;
         font-weight: 700;
         color: #ffffff;
-        margin-top: 2px;
+        margin-top: 1px;
     }
 
-    /* Fixed Bottom Navigation Bar (Touch 'n Go / Instagram Style) */
     div[data-testid="stTabs"] > div[role="tablist"] {
         position: fixed;
         bottom: 0;
@@ -111,14 +107,13 @@ st.markdown("""
     }
     
     div[data-testid="stTabs"] button[role="tab"] p {
-        font-size: 11px !important;
+        font-size: 10px !important;
         font-weight: 500 !important;
         margin: 0 !important;
         line-height: 1.3 !important;
         text-align: center !important;
     }
     
-    /* Active Tab Highlight */
     div[data-testid="stTabs"] button[role="tab"][aria-selected="true"] {
         color: #4da6ff !important;
     }
@@ -127,7 +122,7 @@ st.markdown("""
         color: #4da6ff !important;
     }
     </style>
-    """, unsafe_allow_html=True)
+""")
 
 # --- GOOGLE SHEETS CONNECTION ---
 conn = st.connection("gsheets", type=GSheetsConnection)
