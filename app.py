@@ -33,6 +33,26 @@ def inject_css():
         header[data-testid='stHeader'], .stAppHeader {
             background-color: transparent !important;
         }
+
+        /* Butang >> (Sidebar Toggle) supaya sentiasa menonjol atas apa-apa background */
+        [data-testid='stExpandSidebarButton'] button,
+        [data-testid='collapsedControl'] button,
+        [data-testid='stSidebarCollapsedControl'] button {
+            background-color: rgba(15, 15, 15, 0.85) !important;
+            color: #ffffff !important;
+            border: 1px solid rgba(255, 255, 255, 0.25) !important;
+            border-radius: 10px !important;
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45) !important;
+        }
+        [data-testid='stExpandSidebarButton'] svg,
+        [data-testid='collapsedControl'] svg,
+        [data-testid='stSidebarCollapsedControl'] svg {
+            fill: #ffffff !important;
+            color: #ffffff !important;
+        }
+
         .stApp, [data-testid='stAppViewContainer'], section.main { 
             padding-top: 0px !important; 
             margin-top: 0px !important; 
@@ -64,26 +84,38 @@ def inject_css():
             color: #e0e0e0 !important; 
             margin-bottom: 15px !important; 
         }
+
+        /* Tajuk utama dengan latar gelap berkaca supaya jelas di semua background */
+        .header-title-wrap {
+            display: flex;
+            justify-content: center;
+            margin-top: 0px !important;
+            margin-bottom: 12px !important;
+        }
         .header-title { 
             text-align: center !important; 
-            font-size: 26px !important; 
+            font-size: 24px !important; 
             font-weight: 700 !important; 
-            color: #ffffff; 
-            margin-top: 0px !important; 
-            padding-top: 4px !important; 
-            margin-bottom: 10px !important; 
+            color: #ffffff !important; 
             letter-spacing: 0.5px; 
-            display: block !important; 
-            text-shadow: 0 2px 6px rgba(0,0,0,0.6);
+            background: rgba(15, 15, 15, 0.82);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 12px;
+            padding: 6px 20px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+            display: inline-block !important; 
         }
+
         .metric-container { 
-            background: rgba(26, 26, 26, 0.82); 
+            background: rgba(20, 20, 20, 0.85); 
             backdrop-filter: blur(8px);
             -webkit-backdrop-filter: blur(8px);
             border-radius: 10px; 
             padding: 9px 12px; 
             margin-bottom: 6px; 
-            border: 1px solid rgba(255, 255, 255, 0.14); 
+            border: 1px solid rgba(255, 255, 255, 0.16); 
             box-shadow: 0 2px 8px rgba(0,0,0,0.4); 
         }
         .metric-label { 
@@ -99,14 +131,40 @@ def inject_css():
             color: #ffffff; 
             margin-top: 2px; 
         }
-        div[role="tablist"] button *, 
-        div[role="tablist"] button {
-            font-size: 24px !important;
-            font-weight: 700 !important;
+
+        /* Bar latar gelap berkaca untuk 5 tab navigasi */
+        div[data-testid='stTabs'] div[role="tablist"] {
+            background: rgba(15, 15, 15, 0.85) !important;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.18) !important;
+            border-radius: 12px !important;
+            padding: 6px !important;
+            gap: 4px !important;
+            margin-bottom: 12px !important;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45) !important;
         }
         div[role="tablist"] button {
-            height: 56px !important;
-            padding: 4px 8px !important;
+            height: 44px !important;
+            padding: 4px 10px !important;
+            border-radius: 8px !important;
+            background-color: transparent !important;
+            color: #e8e8e8 !important;
+            transition: all 0.2s ease !important;
+        }
+        div[role="tablist"] button p,
+        div[role="tablist"] button * {
+            font-size: 16px !important;
+            font-weight: 700 !important;
+            color: #e8e8e8 !important;
+        }
+        div[role="tablist"] button[aria-selected="true"] {
+            background-color: #ff4b4b !important;
+            box-shadow: 0 2px 6px rgba(255, 75, 75, 0.4) !important;
+        }
+        div[role="tablist"] button[aria-selected="true"] p,
+        div[role="tablist"] button[aria-selected="true"] * {
+            color: #ffffff !important;
         }
         div[data-testid='stTabs'] div[data-baseweb='tab-highlight'] { 
             display: none !important; 
@@ -120,22 +178,22 @@ def inject_css():
 
 inject_css()
 
-def prepare_background_image(uploaded_file, max_width=1920, quality=85):
+def prepare_background_image(uploaded_file, max_dim=1600, quality=80):
     raw_bytes = uploaded_file.getvalue()
     mime_type = uploaded_file.type or "image/jpeg"
     if not PIL_AVAILABLE:
+        st.sidebar.warning("⚠️ 'Pillow' is missing in requirements.txt. Large photos may fail to load.")
         return raw_bytes, mime_type
     try:
         img = Image.open(BytesIO(raw_bytes))
         img = ImageOps.exif_transpose(img).convert("RGB")
-        if img.width > max_width:
-            ratio = max_width / float(img.width)
-            img = img.resize((max_width, int(img.height * ratio)), Image.LANCZOS)
+        img.thumbnail((max_dim, max_dim), Image.LANCZOS)
         buf = BytesIO()
         img.save(buf, format="JPEG", quality=quality, optimize=True)
         return buf.getvalue(), "image/jpeg"
-    except Exception:
-        return raw_bytes, mime_type
+    except Exception as e:
+        st.sidebar.error(f"Could not process image: {e}")
+        return None, None
 
 @st.cache_data(ttl=3600)
 def fetch_image_as_data_uri(url):
@@ -322,7 +380,7 @@ if not df_settings.empty:
         saved_overlay = 0.65
 
 # Main Header
-st.markdown("<div class='header-title'>💰 Money Manager</div>", unsafe_allow_html=True)
+st.markdown("<div class='header-title-wrap'><div class='header-title'>💰 Money Manager</div></div>", unsafe_allow_html=True)
 
 current_budget_limit = 1500.00
 if not df_budget.empty and "Budget Limit (RM)" in df_budget.columns:
@@ -359,7 +417,7 @@ def quick_add_modal():
         with r_tab1:
             up_file = st.file_uploader(
                 "Choose photo or take HD photo on phone",
-                type=["jpg", "jpeg", "png"],
+                type=["jpg", "jpeg", "png", "webp"],
                 key="modal_receipt_upload"
             )
         with r_tab2:
@@ -431,7 +489,7 @@ if menu == "Add Expense":
     exp_cat = st.sidebar.selectbox("Category", EXPENSE_CATEGORIES)
     exp_amt = st.sidebar.number_input("Amount (RM)", min_value=0.01, step=1.0, format="%.2f")
     exp_note = st.sidebar.text_input("Note", placeholder="e.g., Lunch")
-    exp_receipt = st.sidebar.file_uploader("📸 Attach Receipt (Optional)", type=["jpg", "jpeg", "png"], key="sidebar_receipt_upload")
+    exp_receipt = st.sidebar.file_uploader("📸 Attach Receipt (Optional)", type=["jpg", "jpeg", "png", "webp"], key="sidebar_receipt_upload")
     
     if st.sidebar.button("💾 Save Expense", use_container_width=True):
         receipt_url = ""
@@ -573,18 +631,18 @@ elif menu == "Set Monthly Budget":
             st.rerun()
 
 elif menu == "Customize Background":
-    bg_file = st.sidebar.file_uploader("🖼️ Upload Background Photo", type=["jpg", "jpeg", "png"], key="bg_uploader")
+    bg_file = st.sidebar.file_uploader("🖼️ Upload Background Photo", type=["jpg", "jpeg", "png", "webp"], key="bg_uploader")
     active_overlay = st.sidebar.slider("Darkness Overlay (Readability)", min_value=0.0, max_value=0.90, value=saved_overlay, step=0.05)
     st.sidebar.caption("Higher darkness makes white text easier to read.")
 
     prepared_bg_bytes = None
     prepared_bg_mime = "image/jpeg"
 
-    # Live preview using compressed HD image
     if bg_file is not None:
         prepared_bg_bytes, prepared_bg_mime = prepare_background_image(bg_file)
-        b64_preview = base64.b64encode(prepared_bg_bytes).decode("utf-8")
-        active_bg_source = f"data:{prepared_bg_mime};base64,{b64_preview}"
+        if prepared_bg_bytes is not None:
+            b64_preview = base64.b64encode(prepared_bg_bytes).decode("utf-8")
+            active_bg_source = f"data:{prepared_bg_mime};base64,{b64_preview}"
 
     if st.sidebar.button("💾 Save Background", use_container_width=True, type="primary"):
         new_bg_url = saved_bg_url
@@ -712,6 +770,7 @@ with tab_analytics:
                         ax.axis("equal")
                         plt.tight_layout()
                         st.pyplot(fig)
+                        plt.close(fig)
                 with c_table:
                     st.dataframe(
                         cat_sum, 
@@ -730,6 +789,7 @@ with tab_analytics:
                 ax2.grid(True, linestyle="--", alpha=0.4)
                 plt.tight_layout()
                 st.pyplot(fig2)
+                plt.close(fig2)
         else:
             st.info("No valid date records available.")
     else:
