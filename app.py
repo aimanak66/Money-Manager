@@ -5,26 +5,21 @@ import time
 import matplotlib.pyplot as plt
 from streamlit_gsheets import GSheetsConnection
 
-# Konfigurasi Halaman
+# Page Configuration
 st.set_page_config(page_title="Money Manager", page_icon="💰", layout="wide")
 
-# CSS Khas: Menyasar terus ke dalam tablist untuk membesarkan fon kepada 24px
+# Custom CSS
 def inject_css():
     css_code = """
         <style>
-        /* Sembunyikan garisan hiasan & status sahaja; JANGAN sembunyikan stHeader supaya butang >> kekal muncul */
         [data-testid='stDecoration'], [data-testid='stStatusWidget'] { 
             display: none !important; 
             height: 0px !important; 
             visibility: hidden !important; 
         }
-        /* Jika anda mahu sembunyikan butang Share/GitHub/Menu di sebelah kanan tetapi KEKALKAN butang >>, 
-           buang tanda komen (/* dan */) pada 3 baris di bawah: */
-        
         [data-testid='stToolbar'] {
             display: none !important;
         }
-
         header[data-testid='stHeader'], .stAppHeader {
             background-color: transparent !important;
         }
@@ -33,7 +28,7 @@ def inject_css():
             margin-top: 0px !important; 
         }
         [data-testid='stAppViewBlockContainer'], [data-testid='stMainBlockContainer'], .stMainBlockContainer, .main .block-container, .block-container { 
-            padding-top: 2.5rem !important; /* Beri ruang supaya tajuk tidak bertindih dengan butang >> */
+            padding-top: 2.5rem !important;
             padding-bottom: 40px !important; 
             padding-left: 0.8rem !important; 
             padding-right: 0.8rem !important; 
@@ -91,20 +86,15 @@ def inject_css():
             color: #ffffff; 
             margin-top: 2px; 
         }
-        
-        /* SELEKTOR AGRESIF DIJAMIN 100% UNTUK MEMBESARKAN LABEL TAB NAVIGASI UTAMA */
         div[role="tablist"] button *, 
         div[role="tablist"] button {
-            font-size: 24px !important; /* Diperbesarkan kepada 24px tebal */
+            font-size: 24px !important;
             font-weight: 700 !important;
         }
-        
-        /* Laraskan ketinggian tab navigasi utama agar muat saiz teks baharu */
         div[role="tablist"] button {
             height: 56px !important;
             padding: 4px 8px !important;
         }
-        
         div[data-testid='stTabs'] div[data-baseweb='tab-highlight'] { 
             display: none !important; 
         }
@@ -114,7 +104,6 @@ def inject_css():
         </style>
     """
     st.markdown(css_code, unsafe_allow_html=True)
-
 
 inject_css()
 
@@ -127,6 +116,7 @@ def check_password():
         
     if "authenticated" not in st.session_state:
         st.session_state["authenticated"] = False
+
     if not st.session_state["authenticated"]:
         st.markdown("<div class='login-container'><div class='login-title'>💰 Money Manager</div><div class='login-subtitle'>🔒 Enter Security PIN</div></div>", unsafe_allow_html=True)
         pin_input = st.text_input("PIN", type="password", label_visibility="collapsed", placeholder="Enter your PIN")
@@ -140,40 +130,23 @@ def check_password():
 
 check_password()
 
-# Paparkan tajuk utama dengan jelas di bahagian paling atas
+# Main Header
 st.markdown("<div class='header-title'>💰 Money Manager</div>", unsafe_allow_html=True)
 
 conn = st.connection("gsheets", type=GSheetsConnection)
 
 CATEGORY_ICONS = {
     "Food & Dining": "🍔 Food & Dining",
-    "Makanan & Minuman": "🍔 Food & Dining",
     "Rent & Loans": "🏠 Rent & Loans",
-    "Ansuran & Sewa": "🏠 Rent & Loans",
     "Utilities & Bills": "💡 Utilities & Bills",
-    "Utiliti & Bil": "💡 Utilities & Bills",
     "Transportation": "🚗 Transportation",
-    "Pengangkutan": "🚗 Transportation",
     "Entertainment": "🎬 Entertainment",
-    "Hiburan": "🎬 Entertainment",
     "Healthcare": "💊 Healthcare",
-    "Kesihatan": "💊 Healthcare",
     "Shopping": "🛍️ Shopping",
-    "Beli-belah": "🛍️ Shopping",
-    "Others": "📦 Others",
-    "Lain-lain": "📦 Others"
+    "Others": "📦 Others"
 }
 
-EXPENSE_CATEGORIES = [
-    "🍔 Food & Dining",
-    "🏠 Rent & Loans",
-    "💡 Utilities & Bills",
-    "🚗 Transportation",
-    "🎬 Entertainment",
-    "💊 Healthcare",
-    "🛍️ Shopping",
-    "📦 Others"
-]
+EXPENSE_CATEGORIES = list(CATEGORY_ICONS.values())
 
 INCOME_CATEGORIES = [
     "💵 Income: Salary",
@@ -184,8 +157,6 @@ INCOME_CATEGORIES = [
 
 def format_category_icon(cat):
     cat_str = str(cat)
-    if cat_str.startswith("💵 Pendapatan:"):
-        return cat_str.replace("💵 Pendapatan:", "💵 Income:")
     for k, v in CATEGORY_ICONS.items():
         if k in cat_str:
             return v
@@ -222,28 +193,27 @@ def save_data(df, worksheet_name):
             st.error(f"Error saving data: {e}")
         return False
 
-df_all_records = load_data("Perbelanjaan", ["Tarikh", "Kategori", "Jumlah (RM)", "Nota"])
-df_savings = load_data("Simpanan", ["Platform", "Jumlah Simpanan (RM)"])
-df_debts = load_data("Hutang", ["Nama Hutang", "Jumlah Hutang (RM)"])
-df_goals = load_data("Matlamat", ["Nama Matlamat", "Sasaran (RM)", "Semasa (RM)"])
-df_budget = load_data("Bajet", ["Had Bajet (RM)"])
+# Load data from Google Sheets
+df_all_records = load_data("Expenses", ["Date", "Category", "Amount (RM)", "Note"])
+df_savings = load_data("Savings", ["Platform", "Savings Amount (RM)"])
+df_debts = load_data("Debts", ["Debt Name", "Debt Amount (RM)"])
+df_goals = load_data("Goals", ["Goal Name", "Target (RM)", "Current (RM)"])
+df_budget = load_data("Budget", ["Budget Limit (RM)"])
 
 current_budget_limit = 1500.00
-if not df_budget.empty and "Had Bajet (RM)" in df_budget.columns:
+if not df_budget.empty and "Budget Limit (RM)" in df_budget.columns:
     try:
-        current_budget_limit = float(df_budget.iloc[0]["Had Bajet (RM)"])
+        current_budget_limit = float(df_budget.iloc[0]["Budget Limit (RM)"])
     except Exception:
         current_budget_limit = 1500.00
 
 if not df_all_records.empty:
-    df_all_records["Cat_Str"] = df_all_records["Kategori"].astype(str)
-    mask_income = df_all_records["Cat_Str"].str.startswith(("💵 Pendapatan", "💵 Income"))
-    df_income = df_all_records[mask_income].drop(columns=["Cat_Str"]).copy()
-    df_expenses = df_all_records[~mask_income].drop(columns=["Cat_Str"]).copy()
-    df_all_records = df_all_records.drop(columns=["Cat_Str"])
+    mask_income = df_all_records["Category"].astype(str).str.startswith("💵 Income")
+    df_income = df_all_records[mask_income].copy()
+    df_expenses = df_all_records[~mask_income].copy()
 else:
-    df_income = pd.DataFrame(columns=["Tarikh", "Kategori", "Jumlah (RM)", "Nota"])
-    df_expenses = pd.DataFrame(columns=["Tarikh", "Kategori", "Jumlah (RM)", "Nota"])
+    df_income = pd.DataFrame(columns=["Date", "Category", "Amount (RM)", "Note"])
+    df_expenses = pd.DataFrame(columns=["Date", "Category", "Amount (RM)", "Note"])
 
 @st.dialog("ADD")
 def quick_add_modal():
@@ -260,15 +230,15 @@ def quick_add_modal():
     q_note = st.text_input("Note", placeholder="e.g., Lunch, Groceries, Grab")
     
     if st.button("Save", use_container_width=True, type="primary"):
-        new_row = pd.DataFrame([{"Tarikh": str(q_date), "Kategori": q_cat, "Jumlah (RM)": q_amt, "Nota": q_note}])
+        new_row = pd.DataFrame([{"Date": str(q_date), "Category": q_cat, "Amount (RM)": q_amt, "Note": q_note}])
         updated_records = pd.concat([df_all_records, new_row], ignore_index=True)
-        if save_data(updated_records, "Perbelanjaan"):
+        if save_data(updated_records, "Expenses"):
             st.success("Transaction saved!")
             time.sleep(0.8)
             st.rerun()
 
-total_savings = pd.to_numeric(df_savings["Jumlah Simpanan (RM)"], errors="coerce").fillna(0).sum() if not df_savings.empty else 0.0
-total_debts = pd.to_numeric(df_debts["Jumlah Hutang (RM)"], errors="coerce").fillna(0).sum() if not df_debts.empty else 0.0
+total_savings = pd.to_numeric(df_savings["Savings Amount (RM)"], errors="coerce").fillna(0).sum() if not df_savings.empty else 0.0
+total_debts = pd.to_numeric(df_debts["Debt Amount (RM)"], errors="coerce").fillna(0).sum() if not df_debts.empty else 0.0
 net_worth = total_savings - total_debts
 
 current_month = datetime.date.today().strftime("%Y-%m")
@@ -277,18 +247,19 @@ monthly_income = 0.0
 
 if not df_expenses.empty:
     df_exp_temp = df_expenses.copy()
-    df_exp_temp["Jumlah (RM)"] = pd.to_numeric(df_exp_temp["Jumlah (RM)"], errors="coerce").fillna(0)
-    df_exp_temp["Month"] = pd.to_datetime(df_exp_temp["Tarikh"], errors="coerce").dt.to_period("M").astype(str)
-    monthly_expenses = df_exp_temp[df_exp_temp["Month"] == current_month]["Jumlah (RM)"].sum()
+    df_exp_temp["Amount (RM)"] = pd.to_numeric(df_exp_temp["Amount (RM)"], errors="coerce").fillna(0)
+    df_exp_temp["Month"] = pd.to_datetime(df_exp_temp["Date"], errors="coerce").dt.to_period("M").astype(str)
+    monthly_expenses = df_exp_temp[df_exp_temp["Month"] == current_month]["Amount (RM)"].sum()
 
 if not df_income.empty:
     df_inc_temp = df_income.copy()
-    df_inc_temp["Jumlah (RM)"] = pd.to_numeric(df_inc_temp["Jumlah (RM)"], errors="coerce").fillna(0)
-    df_inc_temp["Month"] = pd.to_datetime(df_inc_temp["Tarikh"], errors="coerce").dt.to_period("M").astype(str)
-    monthly_income = df_inc_temp[df_inc_temp["Month"] == current_month]["Jumlah (RM)"].sum()
+    df_inc_temp["Amount (RM)"] = pd.to_numeric(df_inc_temp["Amount (RM)"], errors="coerce").fillna(0)
+    df_inc_temp["Month"] = pd.to_datetime(df_inc_temp["Date"], errors="coerce").dt.to_period("M").astype(str)
+    monthly_income = df_inc_temp[df_inc_temp["Month"] == current_month]["Amount (RM)"].sum()
 
 net_cashflow = monthly_income - monthly_expenses
 
+# Sidebar Management Menu
 st.sidebar.header("Management")
 menu = st.sidebar.selectbox("Select Action", [
     "Add Expense", 
@@ -306,9 +277,9 @@ if menu == "Add Expense":
     exp_note = st.sidebar.text_input("Note", placeholder="e.g., Lunch")
     
     if st.sidebar.button("💾 Save Expense", use_container_width=True):
-        new_row = pd.DataFrame([{"Tarikh": str(exp_date), "Kategori": exp_cat, "Jumlah (RM)": exp_amt, "Nota": exp_note}])
+        new_row = pd.DataFrame([{"Date": str(exp_date), "Category": exp_cat, "Amount (RM)": exp_amt, "Note": exp_note}])
         df_all_records = pd.concat([df_all_records, new_row], ignore_index=True)
-        if save_data(df_all_records, "Perbelanjaan"):
+        if save_data(df_all_records, "Expenses"):
             st.sidebar.success("Expense saved!")
             time.sleep(1)
             st.rerun()
@@ -320,9 +291,9 @@ elif menu == "Add Income":
     inc_note = st.sidebar.text_input("Note", placeholder="e.g., Monthly Salary")
     
     if st.sidebar.button("💾 Save Income", use_container_width=True):
-        new_row = pd.DataFrame([{"Tarikh": str(inc_date), "Kategori": inc_source, "Jumlah (RM)": inc_amt, "Nota": inc_note}])
+        new_row = pd.DataFrame([{"Date": str(inc_date), "Category": inc_source, "Amount (RM)": inc_amt, "Note": inc_note}])
         df_all_records = pd.concat([df_all_records, new_row], ignore_index=True)
-        if save_data(df_all_records, "Perbelanjaan"):
+        if save_data(df_all_records, "Expenses"):
             st.sidebar.success("Income recorded!")
             time.sleep(1)
             st.rerun()
@@ -336,7 +307,7 @@ elif menu == "Manage Savings":
         init_val = 0.0
     else:
         platform = sel_p
-        init_val = float(pd.to_numeric(df_savings.loc[df_savings["Platform"] == platform, "Jumlah Simpanan (RM)"].values[0], errors="coerce") or 0.0)
+        init_val = float(pd.to_numeric(df_savings.loc[df_savings["Platform"] == platform, "Savings Amount (RM)"].values[0], errors="coerce") or 0.0)
         
     sav_amt = st.sidebar.number_input("Current Balance (RM)", min_value=0.0, value=init_val, step=10.0, format="%.2f")
     st.sidebar.caption("Tip: Set to 0.00 to remove this platform.")
@@ -344,17 +315,17 @@ elif menu == "Manage Savings":
     if st.sidebar.button("💾 Update Savings", use_container_width=True):
         if platform:
             if not df_savings.empty and platform in df_savings["Platform"].values:
-                df_savings.loc[df_savings["Platform"] == platform, "Jumlah Simpanan (RM)"] = sav_amt
+                df_savings.loc[df_savings["Platform"] == platform, "Savings Amount (RM)"] = sav_amt
             else:
-                df_savings = pd.concat([df_savings, pd.DataFrame([{"Platform": platform, "Jumlah Simpanan (RM)": sav_amt}])], ignore_index=True)
-            df_savings = df_savings[pd.to_numeric(df_savings["Jumlah Simpanan (RM)"], errors="coerce").fillna(0) > 0]
-            if save_data(df_savings, "Simpanan"):
+                df_savings = pd.concat([df_savings, pd.DataFrame([{"Platform": platform, "Savings Amount (RM)": sav_amt}])], ignore_index=True)
+            df_savings = df_savings[pd.to_numeric(df_savings["Savings Amount (RM)"], errors="coerce").fillna(0) > 0]
+            if save_data(df_savings, "Savings"):
                 st.sidebar.success("Savings updated!")
                 time.sleep(1)
                 st.rerun()
 
 elif menu == "Manage Debts":
-    debt_list = ["+ Add New Debt"] + (df_debts["Nama Hutang"].dropna().unique().tolist() if not df_debts.empty else [])
+    debt_list = ["+ Add New Debt"] + (df_debts["Debt Name"].dropna().unique().tolist() if not df_debts.empty else [])
     sel_d = st.sidebar.selectbox("Select Debt", debt_list)
     
     if sel_d == "+ Add New Debt":
@@ -362,25 +333,25 @@ elif menu == "Manage Debts":
         init_debt = 0.0
     else:
         debt_name = sel_d
-        init_debt = float(pd.to_numeric(df_debts.loc[df_debts["Nama Hutang"] == debt_name, "Jumlah Hutang (RM)"].values[0], errors="coerce") or 0.0)
+        init_debt = float(pd.to_numeric(df_debts.loc[df_debts["Debt Name"] == debt_name, "Debt Amount (RM)"].values[0], errors="coerce") or 0.0)
         
     debt_amt = st.sidebar.number_input("Remaining Balance (RM)", min_value=0.0, value=init_debt, step=10.0, format="%.2f")
     st.sidebar.caption("Tip: Set to 0.00 once fully paid off.")
     
     if st.sidebar.button("💾 Update Debt", use_container_width=True):
         if debt_name:
-            if not df_debts.empty and debt_name in df_debts["Nama Hutang"].values:
-                df_debts.loc[df_debts["Nama Hutang"] == debt_name, "Jumlah Hutang (RM)"] = debt_amt
+            if not df_debts.empty and debt_name in df_debts["Debt Name"].values:
+                df_debts.loc[df_debts["Debt Name"] == debt_name, "Debt Amount (RM)"] = debt_amt
             else:
-                df_debts = pd.concat([df_debts, pd.DataFrame([{"Nama Hutang": debt_name, "Jumlah Hutang (RM)": debt_amt}])], ignore_index=True)
-            df_debts = df_debts[pd.to_numeric(df_debts["Jumlah Hutang (RM)"], errors="coerce").fillna(0) > 0]
-            if save_data(df_debts, "Hutang"):
+                df_debts = pd.concat([df_debts, pd.DataFrame([{"Debt Name": debt_name, "Debt Amount (RM)": debt_amt}])], ignore_index=True)
+            df_debts = df_debts[pd.to_numeric(df_debts["Debt Amount (RM)"], errors="coerce").fillna(0) > 0]
+            if save_data(df_debts, "Debts"):
                 st.sidebar.success("Debt updated!")
                 time.sleep(1)
                 st.rerun()
 
 elif menu == "Manage Goals":
-    goal_list = ["+ Add New Goal"] + (df_goals["Nama Matlamat"].dropna().unique().tolist() if not df_goals.empty else [])
+    goal_list = ["+ Add New Goal"] + (df_goals["Goal Name"].dropna().unique().tolist() if not df_goals.empty else [])
     sel_g = st.sidebar.selectbox("Select Goal", goal_list)
     
     if sel_g == "+ Add New Goal":
@@ -388,28 +359,28 @@ elif menu == "Manage Goals":
         init_target, init_curr = 1000.0, 0.0
     else:
         goal_name = sel_g
-        row_g = df_goals.loc[df_goals["Nama Matlamat"] == goal_name].iloc[0]
-        init_target = float(pd.to_numeric(row_g.get("Sasaran (RM)", 1000.0), errors="coerce") or 1000.0)
-        init_curr = float(pd.to_numeric(row_g.get("Semasa (RM)", 0.0), errors="coerce") or 0.0)
+        row_g = df_goals.loc[df_goals["Goal Name"] == goal_name].iloc[0]
+        init_target = float(pd.to_numeric(row_g.get("Target (RM)", 1000.0), errors="coerce") or 1000.0)
+        init_curr = float(pd.to_numeric(row_g.get("Current (RM)", 0.0), errors="coerce") or 0.0)
         
     target_amt = st.sidebar.number_input("Target Amount (RM)", min_value=1.0, value=init_target, step=50.0, format="%.2f")
     curr_amt = st.sidebar.number_input("Saved So Far (RM)", min_value=0.0, value=init_curr, step=10.0, format="%.2f")
     
     if st.sidebar.button("💾 Save Goal", use_container_width=True):
         if goal_name:
-            if not df_goals.empty and goal_name in df_goals["Nama Matlamat"].values:
-                df_goals.loc[df_goals["Nama Matlamat"] == goal_name, ["Sasaran (RM)", "Semasa (RM)"]] = [target_amt, curr_amt]
+            if not df_goals.empty and goal_name in df_goals["Goal Name"].values:
+                df_goals.loc[df_goals["Goal Name"] == goal_name, ["Target (RM)", "Current (RM)"]] = [target_amt, curr_amt]
             else:
-                df_goals = pd.concat([df_goals, pd.DataFrame([{"Nama Matlamat": goal_name, "Sasaran (RM)": target_amt, "Semasa (RM)": curr_amt}])], ignore_index=True)
-            if save_data(df_goals, "Matlamat"):
+                df_goals = pd.concat([df_goals, pd.DataFrame([{"Goal Name": goal_name, "Target (RM)": target_amt, "Current (RM)": curr_amt}])], ignore_index=True)
+            if save_data(df_goals, "Goals"):
                 st.sidebar.success("Goal updated!")
                 time.sleep(1)
                 st.rerun()
             
     if sel_g != "+ Add New Goal":
         if st.sidebar.button("🗑️ Delete Goal", type="primary", use_container_width=True):
-            df_goals = df_goals[df_goals["Nama Matlamat"] != goal_name]
-            if save_data(df_goals, "Matlamat"):
+            df_goals = df_goals[df_goals["Goal Name"] != goal_name]
+            if save_data(df_goals, "Goals"):
                 st.sidebar.success("Goal deleted!")
                 time.sleep(1)
                 st.rerun()
@@ -417,12 +388,12 @@ elif menu == "Manage Goals":
 elif menu == "Set Monthly Budget":
     new_budget = st.sidebar.number_input("Monthly Limit (RM)", min_value=10.0, value=current_budget_limit, step=50.0)
     if st.sidebar.button("💾 Save Budget", use_container_width=True):
-        if save_data(pd.DataFrame([{"Had Bajet (RM)": new_budget}]), "Bajet"):
+        if save_data(pd.DataFrame([{"Budget Limit (RM)": new_budget}]), "Budget"):
             st.sidebar.success("Budget updated!")
             time.sleep(1)
             st.rerun()
 
-# 5 Tab Utama
+# Main Navigation Tabs
 tab_home, tab_tx, tab_analytics, tab_goals, tab_assets = st.tabs([
     "Home", 
     "History", 
@@ -467,7 +438,7 @@ with tab_home:
 with tab_tx:
     st.subheader("📝 Transaction History")
     if not df_all_records.empty:
-        df_all_records["Kategori"] = df_all_records["Kategori"].apply(format_category_icon)
+        df_all_records["Category"] = df_all_records["Category"].apply(format_category_icon)
     
     edited_records = st.data_editor(
         df_all_records, 
@@ -475,60 +446,60 @@ with tab_tx:
         use_container_width=True, 
         hide_index=True,
         column_config={
-            "Tarikh": "Date",
-            "Kategori": "Category",
-            "Jumlah (RM)": st.column_config.NumberColumn("Amount (RM)", format="RM %.2f"),
-            "Nota": "Note"
+            "Date": "Date",
+            "Category": "Category",
+            "Amount (RM)": st.column_config.NumberColumn("Amount (RM)", format="RM %.2f"),
+            "Note": "Note"
         },
         key="editor_transactions"
     )
     if st.button("💾 Save Changes", use_container_width=True):
-        if save_data(edited_records.dropna(how="all"), "Perbelanjaan"):
+        if save_data(edited_records.dropna(how="all"), "Expenses"):
             st.success("Records updated successfully!")
             time.sleep(1)
             st.rerun()
 
 with tab_analytics:
-    if not df_expenses.empty and "Tarikh" in df_expenses.columns:
+    if not df_expenses.empty and "Date" in df_expenses.columns:
         df_exp_an = df_expenses.copy()
-        df_exp_an["Kategori"] = df_exp_an["Kategori"].apply(format_category_icon)
-        df_exp_an["Jumlah (RM)"] = pd.to_numeric(df_exp_an["Jumlah (RM)"], errors="coerce").fillna(0)
-        df_exp_an["Month"] = pd.to_datetime(df_exp_an["Tarikh"], errors="coerce").dt.to_period("M").astype(str)
+        df_exp_an["Category"] = df_exp_an["Category"].apply(format_category_icon)
+        df_exp_an["Amount (RM)"] = pd.to_numeric(df_exp_an["Amount (RM)"], errors="coerce").fillna(0)
+        df_exp_an["Month"] = pd.to_datetime(df_exp_an["Date"], errors="coerce").dt.to_period("M").astype(str)
         month_list = sorted(df_exp_an["Month"].dropna().unique(), reverse=True)
         
         if len(month_list) > 0:
             sel_month = st.selectbox("Select Month", month_list, label_visibility="collapsed")
             df_filtered = df_exp_an[df_exp_an["Month"] == sel_month]
-            total_sel_month = df_filtered["Jumlah (RM)"].sum()
+            total_sel_month = df_filtered["Amount (RM)"].sum()
             
             st.markdown(f"<p style='margin-bottom:8px; font-size:14px; font-weight:700; text-align:center;'>Total Expenses ({sel_month}): RM {total_sel_month:,.2f}</p>", unsafe_allow_html=True)
             
             sub_tab_category, sub_tab_trend = st.tabs(["📊 Category Breakdown", "📈 Monthly Trend"])
             
             with sub_tab_category:
-                cat_sum = df_filtered.groupby("Kategori")["Jumlah (RM)"].sum().reset_index().sort_values(by="Jumlah (RM)", ascending=False)
+                cat_sum = df_filtered.groupby("Category")["Amount (RM)"].sum().reset_index().sort_values(by="Amount (RM)", ascending=False)
                 c_chart, c_table = st.columns([1.1, 1])
                 with c_chart:
-                    if not cat_sum.empty and cat_sum["Jumlah (RM)"].sum() > 0:
+                    if not cat_sum.empty and cat_sum["Amount (RM)"].sum() > 0:
                         fig, ax = plt.subplots(figsize=(4.0, 3.0))
-                        clean_labels = [k.split(" ", 1)[-1] if " " in k else k for k in cat_sum["Kategori"]]
-                        ax.pie(cat_sum["Jumlah (RM)"], labels=clean_labels, autopct="%1.0f%%", startangle=140, colors=plt.cm.Set3.colors, textprops={'fontsize': 8})
+                        clean_labels = [k.split(" ", 1)[-1] if " " in k else k for k in cat_sum["Category"]]
+                        ax.pie(cat_sum["Amount (RM)"], labels=clean_labels, autopct="%1.0f%%", startangle=140, colors=plt.cm.Set3.colors, textprops={'fontsize': 8})
                         ax.axis("equal")
                         plt.tight_layout()
                         st.pyplot(fig)
                 with c_table:
                     st.dataframe(
-                        cat_sum.rename(columns={"Kategori": "Category", "Jumlah (RM)": "Amount (RM)"}), 
+                        cat_sum, 
                         hide_index=True, 
                         use_container_width=True
                     )
             
             with sub_tab_trend:
                 st.markdown("<p style='margin:0 0 6px 0; font-size:13px; font-weight:700; text-align:center;'>Monthly Spending Pattern</p>", unsafe_allow_html=True)
-                monthly_trend = df_exp_an.groupby("Month")["Jumlah (RM)"].sum().reset_index().sort_values(by="Month")
+                monthly_trend = df_exp_an.groupby("Month")["Amount (RM)"].sum().reset_index().sort_values(by="Month")
                 fig2, ax2 = plt.subplots(figsize=(6.5, 2.5))
-                ax2.plot(monthly_trend["Month"], monthly_trend["Jumlah (RM)"], marker="o", color="#4da6ff", linewidth=2)
-                ax2.fill_between(monthly_trend["Month"], monthly_trend["Jumlah (RM)"], color="#4da6ff", alpha=0.1)
+                ax2.plot(monthly_trend["Month"], monthly_trend["Amount (RM)"], marker="o", color="#4da6ff", linewidth=2)
+                ax2.fill_between(monthly_trend["Month"], monthly_trend["Amount (RM)"], color="#4da6ff", alpha=0.1)
                 ax2.set_ylabel("RM", fontsize=8)
                 ax2.tick_params(axis='both', which='major', labelsize=8)
                 ax2.grid(True, linestyle="--", alpha=0.4)
@@ -543,9 +514,9 @@ with tab_goals:
     st.subheader("🎯 Savings Goals (Sinking Funds)")
     if not df_goals.empty:
         for _, row in df_goals.iterrows():
-            g_name = row.get("Nama Matlamat", "Goal")
-            curr = float(pd.to_numeric(row.get("Semasa (RM)", 0), errors="coerce") or 0.0)
-            target = float(pd.to_numeric(row.get("Sasaran (RM)", 1), errors="coerce") or 1.0)
+            g_name = row.get("Goal Name", "Goal")
+            curr = float(pd.to_numeric(row.get("Current (RM)", 0), errors="coerce") or 0.0)
+            target = float(pd.to_numeric(row.get("Target (RM)", 1), errors="coerce") or 1.0)
             target = max(target, 1.0)
             pct = (curr / target) * 100
             
@@ -561,14 +532,14 @@ with tab_assets:
     with c1:
         st.write("**💰 Savings by Platform**")
         st.dataframe(
-            df_savings.rename(columns={"Platform": "Platform", "Jumlah Simpanan (RM)": "Balance (RM)"}), 
+            df_savings.rename(columns={"Savings Amount (RM)": "Balance (RM)"}), 
             hide_index=True, 
             use_container_width=True
         )
     with c2:
         st.write("**📉 Liabilities / Debts**")
         st.dataframe(
-            df_debts.rename(columns={"Nama Hutang": "Debt Name", "Jumlah Hutang (RM)": "Balance (RM)"}), 
+            df_debts.rename(columns={"Debt Amount (RM)": "Balance (RM)"}), 
             hide_index=True, 
             use_container_width=True
         )
