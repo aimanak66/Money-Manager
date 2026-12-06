@@ -2,6 +2,8 @@ import streamlit as st
 import pandas as pd
 import datetime
 import time
+import base64
+import requests
 import matplotlib.pyplot as plt
 from streamlit_gsheets import GSheetsConnection
 
@@ -17,7 +19,6 @@ def inject_css():
             height: 0px !important; 
             visibility: hidden !important; 
         }
-        /* Sembunyikan ikon kanan (Share/GitHub/Menu) sahaja tanpa sentuh butang >> */
         [data-testid='stToolbarActions'], [data-testid='stMainMenu'], [data-testid='stAppDeployButton'] {
             display: none !important;
         }
@@ -163,6 +164,39 @@ def format_category_icon(cat):
             return v
     return cat_str
 
+def upload_receipt_to_drive(uploaded_file):
+    upload_url = st.secrets.get("drive_upload_url")
+    if not upload_url:
+        st.warning("⚠️ 'drive_upload_url' is not set in Streamlit Secrets. Saving transaction without receipt.")
+        return ""
+    try:
+        file_bytes = uploaded_file.getvalue()
+        b64_image = base64.b64encode(file_bytes).decode("utf-8")
+        mime_type = uploaded_file.type or "image/jpeg"
+        ext = "png" if "png" in mime_type else "jpg"
+        timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+        filename = f"receipt_{timestamp}.{ext}"
+
+        payload = {
+            "image": b64_image,
+            "mimeType": mime_type,
+            "filename": filename
+        }
+        response = requests.post(upload_url, json=payload, timeout=30)
+        if response.status_code == 200:
+            res_data = response.json()
+            if res_data.get("status") == "success":
+                return res_data.get("url", "")
+            else:
+                st.error(f"Google Drive upload error: {res_data.get('message')}")
+                return ""
+        else:
+            st.error(f"Upload failed (HTTP {response.status_code}).")
+            return ""
+    except Exception as e:
+        st.error(f"Error uploading receipt: {e}")
+        return ""
+
 @st.cache_data(ttl=60)
 def load_data(worksheet_name, columns):
     for _ in range(3):
@@ -195,7 +229,7 @@ def save_data(df, worksheet_name):
         return False
 
 # Load data from Google Sheets
-df_all_records = load_data("Expenses", ["Date", "Category", "Amount (RM)", "Note"])
+df_all_records = load_data("Expenses", ["Date", "Category", "Amount (RM)", "Note", "Receipt"])
 df_savings = load_data("Savings", ["Platform", "Savings Amount (RM)"])
 df_debts = load_data("Debts", ["Debt Name", "Debt Amount (RM)"])
 df_goals = load_data("Goals", ["Goal Name", "Target (RM)", "Current (RM)"])
@@ -213,8 +247,8 @@ if not df_all_records.empty:
     df_income = df_all_records[mask_income].copy()
     df_expenses = df_all_records[~mask_income].copy()
 else:
-    df_income = pd.DataFrame(columns=["Date", "Category", "Amount (RM)", "Note"])
-    df_expenses = pd.DataFrame(columns=["Date", "Category", "Amount (RM)", "Note"])
+    df_income = pd.DataFrame(columns=["Date", "Category", "Amount (RM)", "Note", "Receipt"])
+    df_expenses = pd.DataFrame(columns=["Date", "Category", "Amount (RM)", "Note", "Receipt"])
 
 @st.dialog("ADD")
 def quick_add_modal():
@@ -229,9 +263,33 @@ def quick_add_modal():
         q_cat = st.selectbox("Source", INCOME_CATEGORIES)
         
     q_note = st.text_input("Note", placeholder="e.g., Lunch, Groceries, Grab")
+
+    receipt_file = None
+    with st.expander("📸 Attach Receipt (Optional)"):
+        r_tab1, r_tab2 = st.tabs(["📁 Upload / HD Camera", "📷 Quick Snap"])
+        with r_tab1:
+            up_file = st.file_uploader(
+                "Choose photo or take HD photo on phone",
+                type=["jpg", "jpeg", "png"],
+                key="modal_receipt_upload"
+            )
+        with r_tab2:
+            cam_file = st.camera_input("Snap receipt", key="modal_receipt_cam")
+        receipt_file = up_file if up_file is not None else cam_file
     
     if st.button("Save", use_container_width=True, type="primary"):
-        new_row = pd.DataFrame([{"Date": str(q_date), "Category": q_cat, "Amount (RM)": q_amt, "Note": q_note}])
+        receipt_url = ""
+        if receipt_file is not None:
+            with st.spinner("Uploading HD receipt to Google Drive..."):
+                receipt_url = upload_receipt_to_drive(receipt_file)
+
+        new_row = pd.DataFrame([{
+            "Date": str(q_date),
+            "Category": q_cat,
+            "Amount (RM)": q_amt,
+            "Note": q_note,
+            "Receipt": receipt_url
+        }])
         updated_records = pd.concat([df_all_records, new_row], ignore_index=True)
         if save_data(updated_records, "Expenses"):
             st.success("Transaction saved!")
@@ -276,9 +334,22 @@ if menu == "Add Expense":
     exp_cat = st.sidebar.selectbox("Category", EXPENSE_CATEGORIES)
     exp_amt = st.sidebar.number_input("Amount (RM)", min_value=0.01, step=1.0, format="%.2f")
     exp_note = st.sidebar.text_input("Note", placeholder="e.g., Lunch")
+    exp_receipt = st.sidebar.file_uploader("📸 Attach Receipt (Optional)", type=["jpg", "jpeg", "png"], key="sidebar_receipt_upload")
     
     if st.sidebar.button("💾 Save Expense", use_container_width=True):
-        new_row = pd.DataFrame([{"Date": str(exp_date), "Category": exp_cat, "Amount (RM)": exp_amt, "Note": exp_note}])
+        receipt_url = ""
+        if exp_receipt is not None:
+            with st.sidebar:
+                with st.spinner("Uploading receipt..."):
+                    receipt_url = upload_receipt_to_drive(exp_receipt)
+
+        new_row = pd.DataFrame([{
+            "Date": str(exp_date),
+            "Category": exp_cat,
+            "Amount (RM)": exp_amt,
+            "Note": exp_note,
+            "Receipt": receipt_url
+        }])
         df_all_records = pd.concat([df_all_records, new_row], ignore_index=True)
         if save_data(df_all_records, "Expenses"):
             st.sidebar.success("Expense saved!")
@@ -292,7 +363,13 @@ elif menu == "Add Income":
     inc_note = st.sidebar.text_input("Note", placeholder="e.g., Monthly Salary")
     
     if st.sidebar.button("💾 Save Income", use_container_width=True):
-        new_row = pd.DataFrame([{"Date": str(inc_date), "Category": inc_source, "Amount (RM)": inc_amt, "Note": inc_note}])
+        new_row = pd.DataFrame([{
+            "Date": str(inc_date),
+            "Category": inc_source,
+            "Amount (RM)": inc_amt,
+            "Note": inc_note,
+            "Receipt": ""
+        }])
         df_all_records = pd.concat([df_all_records, new_row], ignore_index=True)
         if save_data(df_all_records, "Expenses"):
             st.sidebar.success("Income recorded!")
@@ -438,11 +515,13 @@ with tab_home:
 
 with tab_tx:
     st.subheader("📝 Transaction History")
-    if not df_all_records.empty:
-        df_all_records["Category"] = df_all_records["Category"].apply(format_category_icon)
+    df_display = df_all_records.copy()
+    if not df_display.empty:
+        df_display["Category"] = df_display["Category"].apply(format_category_icon)
+        df_display["Receipt"] = df_display["Receipt"].fillna("").astype(str).replace("nan", "")
     
     edited_records = st.data_editor(
-        df_all_records, 
+        df_display, 
         num_rows="dynamic", 
         use_container_width=True, 
         hide_index=True,
@@ -450,7 +529,8 @@ with tab_tx:
             "Date": "Date",
             "Category": "Category",
             "Amount (RM)": st.column_config.NumberColumn("Amount (RM)", format="RM %.2f"),
-            "Note": "Note"
+            "Note": "Note",
+            "Receipt": st.column_config.LinkColumn("Receipt", display_text="🧾 View")
         },
         key="editor_transactions"
     )
