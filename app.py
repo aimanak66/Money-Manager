@@ -132,41 +132,61 @@ def inject_css():
             margin-top: 2px; 
         }
 
-        /* Bar latar gelap berkaca untuk 5 tab navigasi */
+               /* Bar latar gelap berkaca untuk 5 tab navigasi */
         div[data-testid='stTabs'] div[role="tablist"] {
+            display: flex !important;
+            justify-content: space-between !important;
+            align-items: center !important;
+            width: 100% !important;
             background: rgba(15, 15, 15, 0.85) !important;
             backdrop-filter: blur(10px);
             -webkit-backdrop-filter: blur(10px);
             border: 1px solid rgba(255, 255, 255, 0.18) !important;
             border-radius: 12px !important;
             padding: 6px !important;
-            gap: 4px !important;
+            gap: 6px !important;
             margin-bottom: 12px !important;
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45) !important;
         }
-        div[role="tablist"] button {
-            height: 44px !important;
-            padding: 4px 10px !important;
+
+        /* Setiap butang tab: lebar sekata + border halus yang kemas */
+        div[data-testid='stTabs'] button[data-baseweb="tab"] {
+            flex: 1 1 0 !important;
+            justify-content: center !important;
+            align-items: center !important;
+            height: 40px !important;
+            padding: 4px 4px !important;
+            margin: 0 !important;
             border-radius: 8px !important;
-            background-color: transparent !important;
-            color: #e8e8e8 !important;
+            background-color: rgba(255, 255, 255, 0.05) !important;
+            border: 1px solid rgba(255, 255, 255, 0.14) !important;
             transition: all 0.2s ease !important;
         }
-        div[role="tablist"] button p,
-        div[role="tablist"] button * {
-            font-size: 16px !important;
+
+        /* Teks di dalam setiap tab (saiz optimum untuk skrin telefon) */
+        div[data-testid='stTabs'] button[data-baseweb="tab"] p,
+        div[data-testid='stTabs'] button[data-baseweb="tab"] * {
+            font-size: 13px !important;
             font-weight: 700 !important;
-            color: #e8e8e8 !important;
+            color: #e2e2e2 !important;
+            white-space: nowrap !important;
         }
-        div[role="tablist"] button[aria-selected="true"] {
-            background-color: #ff4b4b !important;
-            box-shadow: 0 2px 6px rgba(255, 75, 75, 0.4) !important;
+
+        /* Gaya tab yang sedang aktif (dipilih) */
+        div[data-testid='stTabs'] button[data-baseweb="tab"][aria-selected="true"] {
+            background: linear-gradient(135deg, #ff4b4b, #d93838) !important;
+            border: 1px solid #ff7575 !important;
+            box-shadow: 0 2px 8px rgba(255, 75, 75, 0.45) !important;
         }
-        div[role="tablist"] button[aria-selected="true"] p,
-        div[role="tablist"] button[aria-selected="true"] * {
+
+        div[data-testid='stTabs'] button[data-baseweb="tab"][aria-selected="true"] p,
+        div[data-testid='stTabs'] button[data-baseweb="tab"][aria-selected="true"] * {
             color: #ffffff !important;
         }
-        div[data-testid='stTabs'] div[data-baseweb='tab-highlight'] { 
+
+        /* Buang garisan bawah lalai Streamlit supaya nampak bersih */
+        div[data-testid='stTabs'] div[data-baseweb='tab-highlight'],
+        div[data-testid='stTabs'] div[data-baseweb='tab-border'] { 
             display: none !important; 
         }
         div[data-testid='stTabs'] div[data-baseweb='tab-panel'] { 
