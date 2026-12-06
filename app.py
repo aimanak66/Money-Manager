@@ -22,7 +22,6 @@ st.markdown("""
         padding-bottom: 95px !important;
     }
     
-    /* Centered Top Header */
     .header-title {
         text-align: center !important;
         font-size: 26px !important;
