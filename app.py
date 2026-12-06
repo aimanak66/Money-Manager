@@ -8,7 +8,7 @@ from streamlit_gsheets import GSheetsConnection
 # Konfigurasi Halaman
 st.set_page_config(page_title="Money Manager", page_icon="💰", layout="wide")
 
-# CSS Khas: Menyasar terus ke dalam tablist untuk membesarkan fon kepada 24px
+# CSS Khas: Menyasar semua jenis elemen tab Streamlit untuk membesarkan fon tab navigasi
 def inject_css():
     css_code = """
         <style>
@@ -82,15 +82,17 @@ def inject_css():
             margin-top: 2px; 
         }
         
-        /* SELEKTOR AGRESIF DIJAMIN 100% UNTUK MEMBESARKAN LABEL TAB NAVIGASI UTAMA */
-        div[role="tablist"] button *, 
-        div[role="tablist"] button {
-            font-size: 24px !important; /* Diperbesarkan kepada 24px tebal */
+        /* SELEKTOR KHAS DIJAMIN UNTUK MEMBESARKAN TEXT 5 TAB NAVIGASI UTAMA */
+        div[data-testid='stTabs'] button[role='tab'] *,
+        div[data-testid='stTabs'] button[data-baseweb='tab'] *,
+        div[data-testid='stTabs'] button * { 
+            font-size: 26px !important; 
             font-weight: 700 !important;
         }
         
-        /* Laraskan ketinggian tab navigasi utama agar muat saiz teks baharu */
-        div[role="tablist"] button {
+        /* Selaraskan ketinggian tab navigasi utama agar muat saiz teks baharu */
+        div[data-testid='stTabs'] button[role='tab'],
+        div[data-testid='stTabs'] button[data-baseweb='tab'] {
             height: 56px !important;
             padding: 4px 8px !important;
         }
