@@ -20,27 +20,21 @@ def check_password():
         st.session_state["authenticated"] = False
 
     if not st.session_state["authenticated"]:
-        st.markdown("""
+        # Gaya CSS Khas untuk memusatkan skrin log masuk di tengah-tengah telefon
+        st.html("""
             <style>
-            header[data-testid="stHeader"], .stAppHeader, [data-testid="stToolbar"] {
-                display: none !important;
-            }
-            [data-testid="stAppViewBlockContainer"], .stMainBlockContainer, .block-container {
-                padding-top: 0rem !important;
-            }
             .login-container {
                 display: flex;
                 flex-direction: column;
                 align-items: center;
                 justify-content: center;
                 text-align: center;
-                margin-top: 12vh;
+                margin-top: 15vh;
             }
             .login-title {
                 font-size: 32px !important;
                 font-weight: 700 !important;
-                color: #ffffff;
-                margin-bottom: 16px !important;
+                margin-bottom: 20px !important;
             }
             .login-subtitle {
                 font-size: 20px !important;
@@ -49,6 +43,8 @@ def check_password():
                 margin-bottom: 15px !important;
             }
             </style>
+        """)
+        st.markdown("""
             <div class="login-container">
                 <div class="login-title">💰 Money Manager</div>
                 <div class="login-subtitle">🔒 Enter Security PIN</div>
@@ -64,9 +60,10 @@ def check_password():
                 st.error("Invalid PIN! Access denied.")
         st.stop()
 
+# Run password check immediately
 check_password()
 
-# --- COMBINED CSS & TOP HEADER (ELIMINATES 100% TOP EMPTY SPACE & CENTERS TABS) ---
+# --- COMBINED STYLING & TOP HEADER (PREVENTS LEAKS, REMOVES SPACE, CENTERS TABS) ---
 st.markdown("""
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
     <style>
@@ -74,6 +71,7 @@ st.markdown("""
         font-family: 'Roboto', sans-serif !important;
     }
     
+    /* Padamkan Streamlit Header dan hiasan atas sepenuhnya */
     header[data-testid="stHeader"],
     .stAppHeader,
     [data-testid="stToolbar"],
@@ -84,27 +82,16 @@ st.markdown("""
         visibility: hidden !important;
     }
     
-    .stApp, [data-testid="stAppViewContainer"], section.main {
-        padding-top: 0px !important;
-        margin-top: 0px !important;
-    }
-    
+    /* Naikkan container utama ke kedudukan maksimum */
     [data-testid="stAppViewBlockContainer"],
     [data-testid="stMainBlockContainer"],
     .stMainBlockContainer,
     .main .block-container,
     .block-container {
         padding-top: 0rem !important;
-        margin-top: -55px !important;
-        padding-bottom: 30px !important;
-        padding-left: 0.8rem !important;
-        padding-right: 0.8rem !important;
+        margin-top: -65px !important; /* Memotong semua ruang kosong di atas */
+        padding-bottom: 90px !important;
         max-width: 100% !important;
-    }
-    
-    [data-testid="stVerticalBlock"] > div:first-child {
-        margin-top: 0px !important;
-        padding-top: 0px !important;
     }
     
     .header-title {
@@ -118,6 +105,7 @@ st.markdown("""
         letter-spacing: 0.5px;
     }
     
+    /* Kad Metrik Yang Padat */
     .metric-container {
         background: linear-gradient(145deg, #1a1a1a, #242424);
         border-radius: 10px;
@@ -140,6 +128,7 @@ st.markdown("""
         margin-top: 2px;
     }
 
+    /* Memusatkan 5 Tab Navigasi */
     div[data-testid="stTabs"] {
         width: 100% !important;
         display: flex !important;
@@ -149,7 +138,7 @@ st.markdown("""
 
     div[data-testid="stTabs"] > div[role="tablist"] {
         display: flex !important;
-        justify-content: center !important;
+        justify-content: center !important; /* Memusatkan tab di tengah skrin */
         align-items: center !important;
         width: 100% !important;
         gap: 5px !important;
@@ -164,7 +153,7 @@ st.markdown("""
     div[data-testid="stTabs"] button[role="tab"] {
         flex: 1 1 0px !important;
         min-width: 0 !important;
-        height: 44px !important;
+        height: 48px !important; /* Ketinggian butang tab profesional */
         padding: 4px 2px !important;
         margin: 0 !important;
         border-radius: 8px !important;
@@ -178,15 +167,9 @@ st.markdown("""
         transition: all 0.2s ease !important;
     }
     
-    div[data-testid="stTabs"] button[role="tab"] > div {
-        display: flex !important;
-        align-items: center !important;
-        justify-content: center !important;
-        width: 100% !important;
-    }
-    
+    /* Membesarkan saiz tulisan teks tab kepada 18px */
     div[data-testid="stTabs"] button[role="tab"] p {
-        font-size: 15px !important;
+        font-size: 18px !important; /* Saiz tulisan diperbesarkan */
         font-weight: 700 !important;
         margin: 0 auto !important;
         text-align: center !important;
@@ -220,6 +203,7 @@ st.markdown("""
 # --- GOOGLE SHEETS CONNECTION ---
 conn = st.connection("gsheets", type=GSheetsConnection)
 
+# English Category Icons & Mapping (Compatible with legacy Malay records)
 CATEGORY_ICONS = {
     "Food & Dining": "🍔 Food & Dining",
     "Makanan & Minuman": "🍔 Food & Dining",
@@ -297,7 +281,7 @@ def save_data(df, worksheet_name):
             st.error(f"Error saving data: {e}")
         return False
 
-# Load all data
+# Load all data from existing Google Sheets tabs
 df_all_records = load_data("Perbelanjaan", ["Tarikh", "Kategori", "Jumlah (RM)", "Nota"])
 df_savings = load_data("Simpanan", ["Platform", "Jumlah Simpanan (RM)"])
 df_debts = load_data("Hutang", ["Nama Hutang", "Jumlah Hutang (RM)"])
@@ -311,6 +295,7 @@ if not df_budget.empty and "Had Bajet (RM)" in df_budget.columns:
     except Exception:
         current_budget_limit = 1500.00
 
+# Automatically separate Income and Expense records
 if not df_all_records.empty:
     df_all_records["Cat_Str"] = df_all_records["Kategori"].astype(str)
     mask_income = df_all_records["Cat_Str"].str.startswith(("💵 Pendapatan", "💵 Income"))
@@ -501,7 +486,7 @@ elif menu == "Set Monthly Budget":
             time.sleep(1)
             st.rerun()
 
-# --- 5 CENTERED & BORDERED NAVIGATION TABS ---
+# --- 5 CENTERED & BORDERED NAVIGATION TABS (NO EMOJI, ZERO SCROLL) ---
 tab_home, tab_tx, tab_analytics, tab_goals, tab_assets = st.tabs([
     "Home", 
     "History", 
@@ -531,6 +516,7 @@ with tab_home:
         color_cf = "#23c14a" if net_cashflow >= 0 else "#ff4b4b"
         st.markdown(f'<div class="metric-container"><div class="metric-label">📊 Net Cashflow</div><div class="metric-value" style="color: {color_cf};">RM {net_cashflow:,.2f}</div></div>', unsafe_allow_html=True)
 
+    # Monthly Budget Bar
     budget_pct = (monthly_expenses / current_budget_limit) * 100 if current_budget_limit > 0 else 0
     rem_budget = current_budget_limit - monthly_expenses
 
