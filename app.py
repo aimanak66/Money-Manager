@@ -8,7 +8,7 @@ from streamlit_gsheets import GSheetsConnection
 # Konfigurasi Halaman
 st.set_page_config(page_title="Money Manager", page_icon="💰", layout="wide")
 
-# CSS Khas: Hanya membesarkan saiz fon tab navigasi sahaja (Bebas ralat & bocor)
+# CSS Khas: Menyasar terus ke dalam tablist untuk membesarkan fon kepada 24px
 def inject_css():
     css_code = """
         <style>
@@ -82,18 +82,17 @@ def inject_css():
             margin-top: 2px; 
         }
         
-        /* FORMULA SELEKTOR UTK MEMBESARKAN LABEL TAB NAVIGASI SAHAJA */
-        div[data-testid='stTabs'] button[role='tab'] *,
-        div[data-testid='stTabs'] button[data-baseweb='tab'] * { 
-            font-size: 22px !important; 
+        /* SELEKTOR AGRESIF DIJAMIN 100% UNTUK MEMBESARKAN LABEL TAB NAVIGASI UTAMA */
+        div[role="tablist"] button *, 
+        div[role="tablist"] button {
+            font-size: 24px !important; /* Diperbesarkan kepada 24px tebal */
             font-weight: 700 !important;
         }
         
-        /* Selaraskan ketinggian butang tab agar muat fon besar */
-        div[data-testid='stTabs'] button[role='tab'],
-        div[data-testid='stTabs'] button[data-baseweb='tab'] {
-            height: 52px !important;
-            padding: 4px 6px !important;
+        /* Laraskan ketinggian tab navigasi utama agar muat saiz teks baharu */
+        div[role="tablist"] button {
+            height: 56px !important;
+            padding: 4px 8px !important;
         }
         
         div[data-testid='stTabs'] div[data-baseweb='tab-highlight'] { 
@@ -412,7 +411,7 @@ elif menu == "Set Monthly Budget":
             time.sleep(1)
             st.rerun()
 
-# 5 Tab navigasi dengan label biasa (HTML span dibuang sepenuhnya bagi mengelak pepijat paparan teks)
+# 5 Tab Utama
 tab_home, tab_tx, tab_analytics, tab_goals, tab_assets = st.tabs([
     "Home", 
     "History", 
