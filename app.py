@@ -14,7 +14,7 @@ def inject_css():
         "html, body, [class*='css'], .stMarkdown, p, div { font-family: 'Roboto', sans-serif !important; }"
         "header[data-testid='stHeader'], .stAppHeader, [data-testid='stToolbar'], [data-testid='stDecoration'], [data-testid='stStatusWidget'] { display: none !important; height: 0px !important; visibility: hidden !important; }"
         ".stApp, [data-testid='stAppViewContainer'], section.main { padding-top: 0px !important; margin-top: 0px !important; }"
-        "[data-testid='stAppViewBlockContainer'], [data-testid='stMainBlockContainer'], .stMainBlockContainer, .main .block-container, .block-container { padding-top: 0.4rem !important; margin-top: -8px !important; padding-bottom: 40px !important; padding-left: 0.8rem !important; padding-right: 0.8rem !important; max-width: 100% !important; }"
+        "[data-testid='stAppViewBlockContainer'], [data-testid='stMainBlockContainer'], .stMainBlockContainer, .main .block-container, .block-container { padding-top: 0.4rem !important; margin-top: -5px !important; padding-bottom: 40px !important; padding-left: 0.8rem !important; padding-right: 0.8rem !important; max-width: 100% !important; }"
         ".login-container { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; margin-top: 15vh; }"
         ".login-title { font-size: 32px !important; font-weight: 700 !important; color: #ffffff; margin-bottom: 16px !important; }"
         ".login-subtitle { font-size: 20px !important; font-weight: 500 !important; color: #e0e0e0 !important; margin-bottom: 15px !important; }"
