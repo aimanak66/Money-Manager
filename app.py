@@ -245,7 +245,7 @@ else:
     df_income = pd.DataFrame(columns=["Tarikh", "Kategori", "Jumlah (RM)", "Nota"])
     df_expenses = pd.DataFrame(columns=["Tarikh", "Kategori", "Jumlah (RM)", "Nota"])
 
-@st.dialog("➕ New Transaction")
+@st.dialog("ADD")
 def quick_add_modal():
     q_type = st.radio("Transaction Type", ["Expense", "Income"], horizontal=True)
     q_col1, q_col2 = st.columns(2)
