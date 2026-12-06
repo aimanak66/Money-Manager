@@ -20,21 +20,27 @@ def check_password():
         st.session_state["authenticated"] = False
 
     if not st.session_state["authenticated"]:
-        # Gaya CSS Khas untuk memusatkan skrin log masuk di tengah-tengah telefon
-        st.html("""
+        st.markdown("""
             <style>
+            header[data-testid="stHeader"], .stAppHeader, [data-testid="stToolbar"] {
+                display: none !important;
+            }
+            [data-testid="stAppViewBlockContainer"], .stMainBlockContainer, .block-container {
+                padding-top: 0rem !important;
+            }
             .login-container {
                 display: flex;
                 flex-direction: column;
                 align-items: center;
                 justify-content: center;
                 text-align: center;
-                margin-top: 15vh;
+                margin-top: 12vh;
             }
             .login-title {
                 font-size: 32px !important;
                 font-weight: 700 !important;
-                margin-bottom: 20px !important;
+                color: #ffffff;
+                margin-bottom: 16px !important;
             }
             .login-subtitle {
                 font-size: 20px !important;
@@ -43,8 +49,6 @@ def check_password():
                 margin-bottom: 15px !important;
             }
             </style>
-        """)
-        st.markdown("""
             <div class="login-container">
                 <div class="login-title">💰 Money Manager</div>
                 <div class="login-subtitle">🔒 Enter Security PIN</div>
@@ -60,50 +64,60 @@ def check_password():
                 st.error("Invalid PIN! Access denied.")
         st.stop()
 
-# Run password check immediately
 check_password()
 
-# --- CUSTOM CSS TO ELIMINATE 100% TOP SPACE & ENLARGE NAVIGATION TABS ---
-st.html("""
+# --- COMBINED CSS & TOP HEADER (ELIMINATES 100% TOP EMPTY SPACE & CENTERS TABS) ---
+st.markdown("""
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
     <style>
     html, body, [class*="css"], .stMarkdown, p, div {
         font-family: 'Roboto', sans-serif !important;
     }
     
-    /* 1. HAPUSKAN 100% RUANG KOSONG DI ATAS SEKALI (STREAMLIT HEADER & DECORATION) */
-    header[data-testid="stHeader"], .stAppHeader {
+    header[data-testid="stHeader"],
+    .stAppHeader,
+    [data-testid="stToolbar"],
+    [data-testid="stDecoration"],
+    [data-testid="stStatusWidget"] {
         display: none !important;
         height: 0px !important;
-        padding: 0px !important;
-        margin: 0px !important;
+        visibility: hidden !important;
     }
     
-    [data-testid="stDecoration"] {
-        display: none !important;
-        height: 0px !important;
-    }
-    
-    /* 2. POTONG PADDING BLOCK CONTAINER UTAMA KEPADA SIFAR */
-    .main .block-container {
+    .stApp, [data-testid="stAppViewContainer"], section.main {
         padding-top: 0px !important;
-        margin-top: -95px !important; /* Ditolak naik semaksimum mungkin untuk membuang baki ruang kosong */
-        padding-bottom: 90px !important;
+        margin-top: 0px !important;
+    }
+    
+    [data-testid="stAppViewBlockContainer"],
+    [data-testid="stMainBlockContainer"],
+    .stMainBlockContainer,
+    .main .block-container,
+    .block-container {
+        padding-top: 0rem !important;
+        margin-top: -55px !important;
+        padding-bottom: 30px !important;
+        padding-left: 0.8rem !important;
+        padding-right: 0.8rem !important;
         max-width: 100% !important;
     }
     
-    /* 3. TAJUK UTAMA "MONEY MANAGER" */
+    [data-testid="stVerticalBlock"] > div:first-child {
+        margin-top: 0px !important;
+        padding-top: 0px !important;
+    }
+    
     .header-title {
         text-align: center !important;
         font-size: 28px !important;
         font-weight: 700 !important;
         color: #ffffff;
         margin-top: 0px !important;
+        padding-top: 0px !important;
         margin-bottom: 8px !important;
         letter-spacing: 0.5px;
     }
     
-    /* Kad Metrik Berdua Yang Padat */
     .metric-container {
         background: linear-gradient(145deg, #1a1a1a, #242424);
         border-radius: 10px;
@@ -126,23 +140,31 @@ st.html("""
         margin-top: 2px;
     }
 
-    /* Tab navigasi utama diperbesarkan dengan border profesional */
+    div[data-testid="stTabs"] {
+        width: 100% !important;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+    }
+
     div[data-testid="stTabs"] > div[role="tablist"] {
         display: flex !important;
-        justify-content: space-between !important;
+        justify-content: center !important;
+        align-items: center !important;
+        width: 100% !important;
         gap: 5px !important;
         background-color: #141414 !important;
         padding: 6px !important;
         border-radius: 12px !important;
         border: 1px solid #2e2e2e !important;
-        margin-bottom: 12px !important;
+        margin: 0 auto 10px auto !important;
         overflow-x: hidden !important;
     }
     
     div[data-testid="stTabs"] button[role="tab"] {
         flex: 1 1 0px !important;
         min-width: 0 !important;
-        height: 48px !important; /* Diperbesarkan ketinggian butang tab untuk keselesaan */
+        height: 44px !important;
         padding: 4px 2px !important;
         margin: 0 !important;
         border-radius: 8px !important;
@@ -152,21 +174,27 @@ st.html("""
         display: flex !important;
         align-items: center !important;
         justify-content: center !important;
+        text-align: center !important;
         transition: all 0.2s ease !important;
     }
     
-    /* Membesarkan saiz fon teks tab navigasi utama kepada 18px */
+    div[data-testid="stTabs"] button[role="tab"] > div {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        width: 100% !important;
+    }
+    
     div[data-testid="stTabs"] button[role="tab"] p {
-        font-size: 18px !important; /* Kekal besar 18px */
+        font-size: 15px !important;
         font-weight: 700 !important;
-        margin: 0 !important;
+        margin: 0 auto !important;
         text-align: center !important;
         white-space: nowrap !important;
         overflow: hidden !important;
         text-overflow: ellipsis !important;
     }
     
-    /* Active Tab Border & Glow */
     div[data-testid="stTabs"] button[role="tab"][aria-selected="true"] {
         background-color: #1a365d !important;
         border: 1px solid #4da6ff !important;
@@ -178,17 +206,20 @@ st.html("""
         color: #ffffff !important;
     }
     
-    /* Sembunyikan bar garis merah Streamlit di bawah tab */
     div[data-testid="stTabs"] div[data-baseweb="tab-highlight"] {
         display: none !important;
     }
+    
+    div[data-testid="stTabs"] div[data-baseweb="tab-panel"] {
+        width: 100% !important;
+    }
     </style>
-""")
+    <div class="header-title">💰 Money Manager</div>
+""", unsafe_allow_html=True)
 
 # --- GOOGLE SHEETS CONNECTION ---
 conn = st.connection("gsheets", type=GSheetsConnection)
 
-# English Category Icons & Mapping (Compatible with legacy Malay records)
 CATEGORY_ICONS = {
     "Food & Dining": "🍔 Food & Dining",
     "Makanan & Minuman": "🍔 Food & Dining",
@@ -266,7 +297,7 @@ def save_data(df, worksheet_name):
             st.error(f"Error saving data: {e}")
         return False
 
-# Load all data from existing Google Sheets tabs
+# Load all data
 df_all_records = load_data("Perbelanjaan", ["Tarikh", "Kategori", "Jumlah (RM)", "Nota"])
 df_savings = load_data("Simpanan", ["Platform", "Jumlah Simpanan (RM)"])
 df_debts = load_data("Hutang", ["Nama Hutang", "Jumlah Hutang (RM)"])
@@ -280,7 +311,6 @@ if not df_budget.empty and "Had Bajet (RM)" in df_budget.columns:
     except Exception:
         current_budget_limit = 1500.00
 
-# Automatically separate Income and Expense records
 if not df_all_records.empty:
     df_all_records["Cat_Str"] = df_all_records["Kategori"].astype(str)
     mask_income = df_all_records["Cat_Str"].str.startswith(("💵 Pendapatan", "💵 Income"))
@@ -313,9 +343,6 @@ def quick_add_modal():
             st.success("Transaction saved!")
             time.sleep(0.8)
             st.rerun()
-
-# --- TOP HEADER ---
-st.markdown('<div class="header-title">💰 Money Manager</div>', unsafe_allow_html=True)
 
 # --- CALCULATE METRICS ---
 total_savings = pd.to_numeric(df_savings["Jumlah Simpanan (RM)"], errors="coerce").fillna(0).sum() if not df_savings.empty else 0.0
@@ -474,7 +501,7 @@ elif menu == "Set Monthly Budget":
             time.sleep(1)
             st.rerun()
 
-# --- 5 BORDERED NAVIGATION TABS (NO EMOJI, ZERO SCROLL, 18px FONT) ---
+# --- 5 CENTERED & BORDERED NAVIGATION TABS ---
 tab_home, tab_tx, tab_analytics, tab_goals, tab_assets = st.tabs([
     "Home", 
     "History", 
@@ -504,7 +531,6 @@ with tab_home:
         color_cf = "#23c14a" if net_cashflow >= 0 else "#ff4b4b"
         st.markdown(f'<div class="metric-container"><div class="metric-label">📊 Net Cashflow</div><div class="metric-value" style="color: {color_cf};">RM {net_cashflow:,.2f}</div></div>', unsafe_allow_html=True)
 
-    # Monthly Budget Bar
     budget_pct = (monthly_expenses / current_budget_limit) * 100 if current_budget_limit > 0 else 0
     rem_budget = current_budget_limit - monthly_expenses
 
@@ -516,7 +542,6 @@ with tab_home:
         st.success(f"✅ Budget Safe: {budget_pct:.1f}% (Remaining: RM {rem_budget:,.2f})")
     st.progress(min(budget_pct / 100.0, 1.0))
 
-    # Instant Pop-Up Modal Button (No scrolling needed!)
     if st.button("➕ New Transaction", use_container_width=True, type="primary"):
         quick_add_modal()
 
@@ -555,14 +580,12 @@ with tab_analytics:
         month_list = sorted(df_exp_an["Month"].dropna().unique(), reverse=True)
         
         if len(month_list) > 0:
-            # Letakkan kawalan bulan di atas secara kompak
             sel_month = st.selectbox("Select Month", month_list, label_visibility="collapsed")
             df_filtered = df_exp_an[df_exp_an["Month"] == sel_month]
             total_sel_month = df_filtered["Jumlah (RM)"].sum()
             
-            st.markdown(f"<p style='margin-bottom:8px; font-size:14px; font-weight:700;'>Total Expenses: RM {total_sel_month:,.2f}</p>", unsafe_allow_html=True)
+            st.markdown(f"<p style='margin-bottom:8px; font-size:14px; font-weight:700; text-align:center;'>Total Expenses ({sel_month}): RM {total_sel_month:,.2f}</p>", unsafe_allow_html=True)
             
-            # --- SUB-TABS NAVIGATION (Category Breakdown vs Monthly Trend) ---
             sub_tab_category, sub_tab_trend = st.tabs(["📊 Category Breakdown", "📈 Monthly Trend"])
             
             with sub_tab_category:
@@ -570,7 +593,7 @@ with tab_analytics:
                 c_chart, c_table = st.columns([1.1, 1])
                 with c_chart:
                     if not cat_sum.empty and cat_sum["Jumlah (RM)"].sum() > 0:
-                        fig, ax = plt.subplots(figsize=(4.2, 3.2))
+                        fig, ax = plt.subplots(figsize=(4.0, 3.0))
                         clean_labels = [k.split(" ", 1)[-1] if " " in k else k for k in cat_sum["Kategori"]]
                         ax.pie(cat_sum["Jumlah (RM)"], labels=clean_labels, autopct="%1.0f%%", startangle=140, colors=plt.cm.Set3.colors, textprops={'fontsize': 8})
                         ax.axis("equal")
@@ -584,9 +607,9 @@ with tab_analytics:
                     )
             
             with sub_tab_trend:
-                st.markdown("<p style='margin:0; font-size:13px; font-weight:700; text-align:center;'>Monthly Spending Pattern</p>", unsafe_allow_html=True)
+                st.markdown("<p style='margin:0 0 6px 0; font-size:13px; font-weight:700; text-align:center;'>Monthly Spending Pattern</p>", unsafe_allow_html=True)
                 monthly_trend = df_exp_an.groupby("Month")["Jumlah (RM)"].sum().reset_index().sort_values(by="Month")
-                fig2, ax2 = plt.subplots(figsize=(7, 2.5))
+                fig2, ax2 = plt.subplots(figsize=(6.5, 2.5))
                 ax2.plot(monthly_trend["Month"], monthly_trend["Jumlah (RM)"], marker="o", color="#4da6ff", linewidth=2)
                 ax2.fill_between(monthly_trend["Month"], monthly_trend["Jumlah (RM)"], color="#4da6ff", alpha=0.1)
                 ax2.set_ylabel("RM", fontsize=8)
