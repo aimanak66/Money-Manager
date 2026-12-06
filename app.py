@@ -12,18 +12,28 @@ st.set_page_config(page_title="Money Manager", page_icon="💰", layout="wide")
 def inject_css():
     css_code = """
         <style>
-        header[data-testid='stHeader'], .stAppHeader, [data-testid='stToolbar'], [data-testid='stDecoration'], [data-testid='stStatusWidget'] { 
+        /* Sembunyikan garisan hiasan & status sahaja; JANGAN sembunyikan stHeader supaya butang >> kekal muncul */
+        [data-testid='stDecoration'], [data-testid='stStatusWidget'] { 
             display: none !important; 
             height: 0px !important; 
             visibility: hidden !important; 
+        }
+        /* Jika anda mahu sembunyikan butang Share/GitHub/Menu di sebelah kanan tetapi KEKALKAN butang >>, 
+           buang tanda komen (/* dan */) pada 3 baris di bawah: */
+        /*
+        [data-testid='stToolbar'] {
+            display: none !important;
+        }
+        */
+        header[data-testid='stHeader'], .stAppHeader {
+            background-color: transparent !important;
         }
         .stApp, [data-testid='stAppViewContainer'], section.main { 
             padding-top: 0px !important; 
             margin-top: 0px !important; 
         }
         [data-testid='stAppViewBlockContainer'], [data-testid='stMainBlockContainer'], .stMainBlockContainer, .main .block-container, .block-container { 
-            padding-top: 0.4rem !important; 
-            margin-top: -5px !important; 
+            padding-top: 2.5rem !important; /* Beri ruang supaya tajuk tidak bertindih dengan butang >> */
             padding-bottom: 40px !important; 
             padding-left: 0.8rem !important; 
             padding-right: 0.8rem !important; 
@@ -104,6 +114,7 @@ def inject_css():
         </style>
     """
     st.markdown(css_code, unsafe_allow_html=True)
+
 
 inject_css()
 
