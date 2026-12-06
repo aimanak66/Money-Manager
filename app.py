@@ -303,7 +303,7 @@ if menu == "Add Expense":
     exp_date = st.sidebar.date_input("Date", datetime.date.today())
     exp_cat = st.sidebar.selectbox("Category", EXPENSE_CATEGORIES)
     exp_amt = st.sidebar.number_input("Amount (RM)", min_value=0.01, step=1.0, format="%.2f")
-    exp_note = st.sidebar.text_input("Description / Note", placeholder="e.g., Lunch")
+    exp_note = st.sidebar.text_input("Note", placeholder="e.g., Lunch")
     
     if st.sidebar.button("💾 Save Expense", use_container_width=True):
         new_row = pd.DataFrame([{"Tarikh": str(exp_date), "Kategori": exp_cat, "Jumlah (RM)": exp_amt, "Nota": exp_note}])
