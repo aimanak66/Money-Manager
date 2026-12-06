@@ -3,6 +3,7 @@ import pandas as pd
 import datetime
 import time
 import base64
+import re
 import requests
 import matplotlib.pyplot as plt
 from streamlit_gsheets import GSheetsConnection
@@ -10,7 +11,7 @@ from streamlit_gsheets import GSheetsConnection
 # Page Configuration
 st.set_page_config(page_title="Money Manager", page_icon="💰", layout="wide")
 
-# Custom CSS
+# Base Custom CSS
 def inject_css():
     css_code = """
         <style>
@@ -66,18 +67,21 @@ def inject_css():
             margin-bottom: 10px !important; 
             letter-spacing: 0.5px; 
             display: block !important; 
+            text-shadow: 0 2px 6px rgba(0,0,0,0.6);
         }
         .metric-container { 
-            background: linear-gradient(145deg, #1a1a1a, #242424); 
+            background: rgba(26, 26, 26, 0.82); 
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
             border-radius: 10px; 
             padding: 9px 12px; 
             margin-bottom: 6px; 
-            border: 1px solid #363636; 
-            box-shadow: 0 2px 5px rgba(0,0,0,0.35); 
+            border: 1px solid rgba(255, 255, 255, 0.14); 
+            box-shadow: 0 2px 8px rgba(0,0,0,0.4); 
         }
         .metric-label { 
             font-size: 9.5px !important; 
-            color: #a8a8a8; 
+            color: #c8c8c8; 
             text-transform: uppercase; 
             font-weight: 500; 
             letter-spacing: 0.5px; 
@@ -109,6 +113,47 @@ def inject_css():
 
 inject_css()
 
+@st.cache_data(ttl=3600)
+def fetch_image_as_data_uri(url):
+    if not url:
+        return ""
+    if "drive.google.com" in url:
+        match = re.search(r"/d/([a-zA-Z0-9_-]+)", url)
+        if not match:
+            return ""
+        file_id = match.group(1)
+        direct_url = f"https://drive.google.com/uc?export=download&id={file_id}"
+        try:
+            resp = requests.get(direct_url, timeout=15)
+            content_type = resp.headers.get("Content-Type", "")
+            if resp.status_code == 200 and "image" in content_type:
+                b64 = base64.b64encode(resp.content).decode("utf-8")
+                return f"data:{content_type};base64,{b64}"
+        except Exception:
+            return ""
+        return ""
+    return url
+
+def apply_custom_background(bg_source, overlay_alpha=0.65):
+    if not bg_source:
+        return
+    alpha = max(0.0, min(0.95, float(overlay_alpha)))
+    bg_css = f"""
+        <style>
+        .stApp {{
+            background-image: linear-gradient(rgba(0, 0, 0, {alpha}), rgba(0, 0, 0, {alpha})), url("{bg_source}");
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            background-repeat: no-repeat;
+        }}
+        [data-testid="stAppViewContainer"], section.main {{
+            background: transparent !important;
+        }}
+        </style>
+    """
+    st.markdown(bg_css, unsafe_allow_html=True)
+
 def check_password():
     SECRET_PIN = st.secrets.get("password")
     
@@ -131,9 +176,6 @@ def check_password():
         st.stop()
 
 check_password()
-
-# Main Header
-st.markdown("<div class='header-title'>💰 Money Manager</div>", unsafe_allow_html=True)
 
 conn = st.connection("gsheets", type=GSheetsConnection)
 
@@ -164,10 +206,10 @@ def format_category_icon(cat):
             return v
     return cat_str
 
-def upload_receipt_to_drive(uploaded_file):
+def upload_image_to_drive(uploaded_file, prefix="receipt"):
     upload_url = st.secrets.get("drive_upload_url")
     if not upload_url:
-        st.warning("⚠️ 'drive_upload_url' is not set in Streamlit Secrets. Saving transaction without receipt.")
+        st.warning("⚠️ 'drive_upload_url' is not set in Streamlit Secrets.")
         return ""
     try:
         file_bytes = uploaded_file.getvalue()
@@ -175,7 +217,7 @@ def upload_receipt_to_drive(uploaded_file):
         mime_type = uploaded_file.type or "image/jpeg"
         ext = "png" if "png" in mime_type else "jpg"
         timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
-        filename = f"receipt_{timestamp}.{ext}"
+        filename = f"{prefix}_{timestamp}.{ext}"
 
         payload = {
             "image": b64_image,
@@ -194,7 +236,7 @@ def upload_receipt_to_drive(uploaded_file):
             st.error(f"Upload failed (HTTP {response.status_code}).")
             return ""
     except Exception as e:
-        st.error(f"Error uploading receipt: {e}")
+        st.error(f"Error uploading image: {e}")
         return ""
 
 @st.cache_data(ttl=60)
@@ -234,6 +276,24 @@ df_savings = load_data("Savings", ["Platform", "Savings Amount (RM)"])
 df_debts = load_data("Debts", ["Debt Name", "Debt Amount (RM)"])
 df_goals = load_data("Goals", ["Goal Name", "Target (RM)", "Current (RM)"])
 df_budget = load_data("Budget", ["Budget Limit (RM)"])
+df_settings = load_data("Settings", ["Background URL", "Overlay"])
+
+# Load saved background settings
+saved_bg_url = ""
+saved_overlay = 0.65
+if not df_settings.empty:
+    raw_url = str(df_settings.iloc[0].get("Background URL", "") or "").strip()
+    if raw_url and raw_url.lower() != "nan":
+        saved_bg_url = raw_url
+    try:
+        val_ov = pd.to_numeric(df_settings.iloc[0].get("Overlay", 0.65), errors="coerce")
+        if pd.notna(val_ov):
+            saved_overlay = float(val_ov)
+    except Exception:
+        saved_overlay = 0.65
+
+# Main Header
+st.markdown("<div class='header-title'>💰 Money Manager</div>", unsafe_allow_html=True)
 
 current_budget_limit = 1500.00
 if not df_budget.empty and "Budget Limit (RM)" in df_budget.columns:
@@ -281,7 +341,7 @@ def quick_add_modal():
         receipt_url = ""
         if receipt_file is not None:
             with st.spinner("Uploading HD receipt to Google Drive..."):
-                receipt_url = upload_receipt_to_drive(receipt_file)
+                receipt_url = upload_image_to_drive(receipt_file, prefix="receipt")
 
         new_row = pd.DataFrame([{
             "Date": str(q_date),
@@ -326,8 +386,12 @@ menu = st.sidebar.selectbox("Select Action", [
     "Manage Savings", 
     "Manage Debts", 
     "Manage Goals", 
-    "Set Monthly Budget"
+    "Set Monthly Budget",
+    "Customize Background"
 ])
+
+active_bg_source = fetch_image_as_data_uri(saved_bg_url) if saved_bg_url else ""
+active_overlay = saved_overlay
 
 if menu == "Add Expense":
     exp_date = st.sidebar.date_input("Date", datetime.date.today())
@@ -341,7 +405,7 @@ if menu == "Add Expense":
         if exp_receipt is not None:
             with st.sidebar:
                 with st.spinner("Uploading receipt..."):
-                    receipt_url = upload_receipt_to_drive(exp_receipt)
+                    receipt_url = upload_image_to_drive(exp_receipt, prefix="receipt")
 
         new_row = pd.DataFrame([{
             "Date": str(exp_date),
@@ -470,6 +534,40 @@ elif menu == "Set Monthly Budget":
             st.sidebar.success("Budget updated!")
             time.sleep(1)
             st.rerun()
+
+elif menu == "Customize Background":
+    bg_file = st.sidebar.file_uploader("🖼️ Upload Background Photo", type=["jpg", "jpeg", "png"], key="bg_uploader")
+    active_overlay = st.sidebar.slider("Darkness Overlay (Readability)", min_value=0.0, max_value=0.90, value=saved_overlay, step=0.05)
+    st.sidebar.caption("Higher darkness makes white text easier to read.")
+
+    # Live preview if user picks a new photo before saving
+    if bg_file is not None:
+        mime = bg_file.type or "image/jpeg"
+        b64_preview = base64.b64encode(bg_file.getvalue()).decode("utf-8")
+        active_bg_source = f"data:{mime};base64,{b64_preview}"
+
+    if st.sidebar.button("💾 Save Background", use_container_width=True, type="primary"):
+        new_bg_url = saved_bg_url
+        if bg_file is not None:
+            with st.sidebar:
+                with st.spinner("Uploading background to Google Drive..."):
+                    uploaded_url = upload_image_to_drive(bg_file, prefix="background")
+                    if uploaded_url:
+                        new_bg_url = uploaded_url
+        if save_data(pd.DataFrame([{"Background URL": new_bg_url, "Overlay": active_overlay}]), "Settings"):
+            st.sidebar.success("Background saved!")
+            time.sleep(1)
+            st.rerun()
+
+    if saved_bg_url:
+        if st.sidebar.button("🗑️ Reset to Default", use_container_width=True):
+            if save_data(pd.DataFrame([{"Background URL": "", "Overlay": 0.65}]), "Settings"):
+                st.sidebar.success("Background reset!")
+                time.sleep(1)
+                st.rerun()
+
+# Apply Background CSS
+apply_custom_background(active_bg_source, active_overlay)
 
 # Main Navigation Tabs
 tab_home, tab_tx, tab_analytics, tab_goals, tab_assets = st.tabs([
