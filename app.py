@@ -343,7 +343,7 @@ elif menu == "Manage Savings":
     
     if st.sidebar.button("💾 Update Savings", use_container_width=True):
         if platform:
-            if not df_savings.empty && platform in df_savings["Platform"].values:
+            if not df_savings.empty and platform in df_savings["Platform"].values:
                 df_savings.loc[df_savings["Platform"] == platform, "Jumlah Simpanan (RM)"] = sav_amt
             else:
                 df_savings = pd.concat([df_savings, pd.DataFrame([{"Platform": platform, "Jumlah Simpanan (RM)": sav_amt}])], ignore_index=True)
