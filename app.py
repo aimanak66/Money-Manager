@@ -4,9 +4,16 @@ import datetime
 import time
 import base64
 import re
+from io import BytesIO
 import requests
 import matplotlib.pyplot as plt
 from streamlit_gsheets import GSheetsConnection
+
+try:
+    from PIL import Image, ImageOps
+    PIL_AVAILABLE = True
+except ImportError:
+    PIL_AVAILABLE = False
 
 # Page Configuration
 st.set_page_config(page_title="Money Manager", page_icon="💰", layout="wide")
@@ -113,6 +120,23 @@ def inject_css():
 
 inject_css()
 
+def prepare_background_image(uploaded_file, max_width=1920, quality=85):
+    raw_bytes = uploaded_file.getvalue()
+    mime_type = uploaded_file.type or "image/jpeg"
+    if not PIL_AVAILABLE:
+        return raw_bytes, mime_type
+    try:
+        img = Image.open(BytesIO(raw_bytes))
+        img = ImageOps.exif_transpose(img).convert("RGB")
+        if img.width > max_width:
+            ratio = max_width / float(img.width)
+            img = img.resize((max_width, int(img.height * ratio)), Image.LANCZOS)
+        buf = BytesIO()
+        img.save(buf, format="JPEG", quality=quality, optimize=True)
+        return buf.getvalue(), "image/jpeg"
+    except Exception:
+        return raw_bytes, mime_type
+
 @st.cache_data(ttl=3600)
 def fetch_image_as_data_uri(url):
     if not url:
@@ -206,15 +230,13 @@ def format_category_icon(cat):
             return v
     return cat_str
 
-def upload_image_to_drive(uploaded_file, prefix="receipt"):
+def upload_bytes_to_drive(file_bytes, mime_type="image/jpeg", prefix="receipt"):
     upload_url = st.secrets.get("drive_upload_url")
     if not upload_url:
         st.warning("⚠️ 'drive_upload_url' is not set in Streamlit Secrets.")
         return ""
     try:
-        file_bytes = uploaded_file.getvalue()
         b64_image = base64.b64encode(file_bytes).decode("utf-8")
-        mime_type = uploaded_file.type or "image/jpeg"
         ext = "png" if "png" in mime_type else "jpg"
         timestamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
         filename = f"{prefix}_{timestamp}.{ext}"
@@ -224,9 +246,13 @@ def upload_image_to_drive(uploaded_file, prefix="receipt"):
             "mimeType": mime_type,
             "filename": filename
         }
-        response = requests.post(upload_url, json=payload, timeout=30)
+        response = requests.post(upload_url, json=payload, timeout=45)
         if response.status_code == 200:
-            res_data = response.json()
+            try:
+                res_data = response.json()
+            except ValueError:
+                st.error("Upload failed: Google Apps Script returned an invalid response. Please check your Web App deployment.")
+                return ""
             if res_data.get("status") == "success":
                 return res_data.get("url", "")
             else:
@@ -264,8 +290,11 @@ def save_data(df, worksheet_name):
         st.cache_data.clear()
         return True
     except Exception as e:
-        if "429" in str(e) or "RESOURCE_EXHAUSTED" in str(e):
+        err_msg = str(e)
+        if "429" in err_msg or "RESOURCE_EXHAUSTED" in err_msg:
             st.error("⚠️ Server busy (rate limit). Please wait 30 seconds and try again.")
+        elif worksheet_name == "Settings":
+            st.error(f"Error saving Settings: {e}. Make sure a tab named 'Settings' with headers 'Background URL' and 'Overlay' exists in your Google Sheet.")
         else:
             st.error(f"Error saving data: {e}")
         return False
@@ -341,7 +370,11 @@ def quick_add_modal():
         receipt_url = ""
         if receipt_file is not None:
             with st.spinner("Uploading HD receipt to Google Drive..."):
-                receipt_url = upload_image_to_drive(receipt_file, prefix="receipt")
+                receipt_url = upload_bytes_to_drive(
+                    receipt_file.getvalue(),
+                    receipt_file.type or "image/jpeg",
+                    prefix="receipt"
+                )
 
         new_row = pd.DataFrame([{
             "Date": str(q_date),
@@ -405,7 +438,11 @@ if menu == "Add Expense":
         if exp_receipt is not None:
             with st.sidebar:
                 with st.spinner("Uploading receipt..."):
-                    receipt_url = upload_image_to_drive(exp_receipt, prefix="receipt")
+                    receipt_url = upload_bytes_to_drive(
+                        exp_receipt.getvalue(),
+                        exp_receipt.type or "image/jpeg",
+                        prefix="receipt"
+                    )
 
         new_row = pd.DataFrame([{
             "Date": str(exp_date),
@@ -540,24 +577,33 @@ elif menu == "Customize Background":
     active_overlay = st.sidebar.slider("Darkness Overlay (Readability)", min_value=0.0, max_value=0.90, value=saved_overlay, step=0.05)
     st.sidebar.caption("Higher darkness makes white text easier to read.")
 
-    # Live preview if user picks a new photo before saving
+    prepared_bg_bytes = None
+    prepared_bg_mime = "image/jpeg"
+
+    # Live preview using compressed HD image
     if bg_file is not None:
-        mime = bg_file.type or "image/jpeg"
-        b64_preview = base64.b64encode(bg_file.getvalue()).decode("utf-8")
-        active_bg_source = f"data:{mime};base64,{b64_preview}"
+        prepared_bg_bytes, prepared_bg_mime = prepare_background_image(bg_file)
+        b64_preview = base64.b64encode(prepared_bg_bytes).decode("utf-8")
+        active_bg_source = f"data:{prepared_bg_mime};base64,{b64_preview}"
 
     if st.sidebar.button("💾 Save Background", use_container_width=True, type="primary"):
         new_bg_url = saved_bg_url
-        if bg_file is not None:
+        upload_ok = True
+
+        if prepared_bg_bytes is not None:
             with st.sidebar:
                 with st.spinner("Uploading background to Google Drive..."):
-                    uploaded_url = upload_image_to_drive(bg_file, prefix="background")
+                    uploaded_url = upload_bytes_to_drive(prepared_bg_bytes, prepared_bg_mime, prefix="background")
                     if uploaded_url:
                         new_bg_url = uploaded_url
-        if save_data(pd.DataFrame([{"Background URL": new_bg_url, "Overlay": active_overlay}]), "Settings"):
-            st.sidebar.success("Background saved!")
-            time.sleep(1)
-            st.rerun()
+                    else:
+                        upload_ok = False
+
+        if upload_ok:
+            if save_data(pd.DataFrame([{"Background URL": new_bg_url, "Overlay": active_overlay}]), "Settings"):
+                st.sidebar.success("Background saved!")
+                time.sleep(1)
+                st.rerun()
 
     if saved_bg_url:
         if st.sidebar.button("🗑️ Reset to Default", use_container_width=True):
