@@ -422,7 +422,7 @@ elif menu == "Set Monthly Budget":
             time.sleep(1)
             st.rerun()
 
-# --- NO-EMOJI FIXED BOTTOM TABS (Saves Screen Estate) ---
+# --- NO-EMOJI FIXED BOTTOM TABS ---
 tab_home, tab_tx, tab_analytics, tab_goals, tab_assets = st.tabs([
     "Home", 
     "History", 
