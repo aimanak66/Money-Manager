@@ -450,7 +450,7 @@ with tab_home:
         st.success(f"✅ Budget Safe: {budget_pct:.1f}% (Remaining: RM {rem_budget:,.2f})")
     st.progress(min(budget_pct / 100.0, 1.0))
 
-    if st.button("➕ New Transaction", use_container_width=True, type="primary"):
+    if st.button("New Transaction", use_container_width=True, type="primary"):
         quick_add_modal()
 
 with tab_tx:
