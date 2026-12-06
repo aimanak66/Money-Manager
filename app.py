@@ -407,7 +407,7 @@ elif menu == "Set Monthly Budget":
 
 # --- 5 TAB NAVIGASI DENGAN FON BESAR (DIJAMIN 100% MENJADI) ---
 tab_home, tab_tx, tab_analytics, tab_goals, tab_assets = st.tabs([
-    ":material/home: <span style='font-size: 20px; font-weight: 700;'>Home</span>", 
+    :material/home: <span style='font-size: 20px; font-weight: 700;'>Home</span>, 
     "<span style='font-size: 20px; font-weight: 700;'>History</span>", 
     "<span style='font-size: 20px; font-weight: 700;'>Analytics</span>", 
     "<span style='font-size: 20px; font-weight: 700;'>Goals</span>", 
