@@ -63,7 +63,7 @@ def check_password():
 # Run password check immediately
 check_password()
 
-# --- COMBINED STYLING & TOP HEADER (PREVENTS LEAKS, REMOVES SPACE, CENTERS TABS) ---
+# --- STYLING & TOP HEADER (NO COMMENTS TO PREVENT LEAKS) ---
 st.markdown("""
     <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
     <style>
@@ -71,7 +71,6 @@ st.markdown("""
         font-family: 'Roboto', sans-serif !important;
     }
     
-    /* Padamkan Streamlit Header dan hiasan atas sepenuhnya */
     header[data-testid="stHeader"],
     .stAppHeader,
     [data-testid="stToolbar"],
@@ -82,16 +81,27 @@ st.markdown("""
         visibility: hidden !important;
     }
     
-    /* Naikkan container utama ke kedudukan maksimum */
+    .stApp, [data-testid="stAppViewContainer"], section.main {
+        padding-top: 0px !important;
+        margin-top: 0px !important;
+    }
+    
     [data-testid="stAppViewBlockContainer"],
     [data-testid="stMainBlockContainer"],
     .stMainBlockContainer,
     .main .block-container,
     .block-container {
         padding-top: 0rem !important;
-        margin-top: -65px !important; /* Memotong semua ruang kosong di atas */
+        margin-top: -65px !important;
         padding-bottom: 90px !important;
+        padding-left: 0.8rem !important;
+        padding-right: 0.8rem !important;
         max-width: 100% !important;
+    }
+    
+    [data-testid="stVerticalBlock"] > div:first-child {
+        margin-top: 0px !important;
+        padding-top: 0px !important;
     }
     
     .header-title {
@@ -105,7 +115,6 @@ st.markdown("""
         letter-spacing: 0.5px;
     }
     
-    /* Kad Metrik Yang Padat */
     .metric-container {
         background: linear-gradient(145deg, #1a1a1a, #242424);
         border-radius: 10px;
@@ -128,7 +137,6 @@ st.markdown("""
         margin-top: 2px;
     }
 
-    /* Memusatkan 5 Tab Navigasi */
     div[data-testid="stTabs"] {
         width: 100% !important;
         display: flex !important;
@@ -138,7 +146,7 @@ st.markdown("""
 
     div[data-testid="stTabs"] > div[role="tablist"] {
         display: flex !important;
-        justify-content: center !important; /* Memusatkan tab di tengah skrin */
+        justify-content: center !important;
         align-items: center !important;
         width: 100% !important;
         gap: 5px !important;
@@ -153,7 +161,7 @@ st.markdown("""
     div[data-testid="stTabs"] button[role="tab"] {
         flex: 1 1 0px !important;
         min-width: 0 !important;
-        height: 48px !important; /* Ketinggian butang tab profesional */
+        height: 48px !important;
         padding: 4px 2px !important;
         margin: 0 !important;
         border-radius: 8px !important;
@@ -167,9 +175,15 @@ st.markdown("""
         transition: all 0.2s ease !important;
     }
     
-    /* Membesarkan saiz tulisan teks tab kepada 18px */
+    div[data-testid="stTabs"] button[role="tab"] > div {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        width: 100% !important;
+    }
+    
     div[data-testid="stTabs"] button[role="tab"] p {
-        font-size: 18px !important; /* Saiz tulisan diperbesarkan */
+        font-size: 18px !important;
         font-weight: 700 !important;
         margin: 0 auto !important;
         text-align: center !important;
@@ -556,7 +570,7 @@ with tab_tx:
             time.sleep(1)
             st.rerun()
 
-# 3. ANALYTICS TAB (NO-SCROLL WITH INNER TABS)
+# 3. ANALYTICS TAB (Inner Tabs)
 with tab_analytics:
     if not df_expenses.empty and "Tarikh" in df_expenses.columns:
         df_exp_an = df_expenses.copy()
@@ -600,7 +614,7 @@ with tab_analytics:
                 ax2.fill_between(monthly_trend["Month"], monthly_trend["Jumlah (RM)"], color="#4da6ff", alpha=0.1)
                 ax2.set_ylabel("RM", fontsize=8)
                 ax2.tick_params(axis='both', which='major', labelsize=8)
-                ax2.grid(True, linestyle="--", alpha=0.3)
+                ax2.grid(True, linestyle="--", alpha=0.4)
                 plt.tight_layout()
                 st.pyplot(fig2)
         else:
