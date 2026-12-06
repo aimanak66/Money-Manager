@@ -14,11 +14,11 @@ def inject_css():
         "html, body, [class*='css'], .stMarkdown, p, div { font-family: 'Roboto', sans-serif !important; }"
         "header[data-testid='stHeader'], .stAppHeader, [data-testid='stToolbar'], [data-testid='stDecoration'], [data-testid='stStatusWidget'] { display: none !important; height: 0px !important; visibility: hidden !important; }"
         ".stApp, [data-testid='stAppViewContainer'], section.main { padding-top: 0px !important; margin-top: 0px !important; }"
-        "[data-testid='stAppViewBlockContainer'], [data-testid='stMainBlockContainer'], .stMainBlockContainer, .main .block-container, .block-container { padding-top: 0rem !important; margin-top: -55px !important; padding-bottom: 40px !important; padding-left: 0.8rem !important; padding-right: 0.8rem !important; max-width: 100% !important; }"
+        "[data-testid='stAppViewBlockContainer'], [data-testid='stMainBlockContainer'], .stMainBlockContainer, .main .block-container, .block-container { padding-top: 0.4rem !important; margin-top: -15px !important; padding-bottom: 40px !important; padding-left: 0.8rem !important; padding-right: 0.8rem !important; max-width: 100% !important; }"
         ".login-container { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; margin-top: 15vh; }"
         ".login-title { font-size: 32px !important; font-weight: 700 !important; color: #ffffff; margin-bottom: 16px !important; }"
         ".login-subtitle { font-size: 20px !important; font-weight: 500 !important; color: #e0e0e0 !important; margin-bottom: 15px !important; }"
-        ".header-title { text-align: center !important; font-size: 28px !important; font-weight: 700 !important; color: #ffffff; margin-top: 0px !important; padding-top: 0px !important; margin-bottom: 8px !important; letter-spacing: 0.5px; }"
+        ".header-title { text-align: center !important; font-size: 26px !important; font-weight: 700 !important; color: #ffffff; margin-top: 0px !important; padding-top: 4px !important; margin-bottom: 10px !important; letter-spacing: 0.5px; display: block !important; }"
         ".metric-container { background: linear-gradient(145deg, #1a1a1a, #242424); border-radius: 10px; padding: 9px 12px; margin-bottom: 6px; border: 1px solid #363636; box-shadow: 0 2px 5px rgba(0,0,0,0.35); }"
         ".metric-label { font-size: 9.5px !important; color: #a8a8a8; text-transform: uppercase; font-weight: 500; letter-spacing: 0.5px; }"
         ".metric-value { font-size: 14px !important; font-weight: 700; color: #ffffff; margin-top: 2px; }"
@@ -26,7 +26,7 @@ def inject_css():
         "div[data-testid='stTabs'] > div[role='tablist'] { display: flex !important; justify-content: center !important; align-items: center !important; width: 100% !important; gap: 5px !important; background-color: #141414 !important; padding: 6px !important; border-radius: 12px !important; border: 1px solid #2e2e2e !important; margin: 0 auto 10px auto !important; overflow-x: hidden !important; }"
         "div[data-testid='stTabs'] button[role='tab'] { flex: 1 1 0px !important; min-width: 0 !important; height: 46px !important; padding: 4px 2px !important; margin: 0 !important; border-radius: 8px !important; border: 1px solid #333333 !important; background-color: #1f1f1f !important; color: #9e9e9e !important; display: flex !important; align-items: center !important; justify-content: center !important; text-align: center !important; }"
         "div[data-testid='stTabs'] button[role='tab'] > div { display: flex !important; align-items: center !important; justify-content: center !important; width: 100% !important; }"
-        "div[data-testid='stTabs'] button[role='tab'] p { font-size: 16px !important; font-weight: 700 !important; margin: 0 auto !important; text-align: center !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }"
+        "div[data-testid='stTabs'] button[role='tab'] p { font-size: 15px !important; font-weight: 700 !important; margin: 0 auto !important; text-align: center !important; white-space: nowrap !important; overflow: hidden !important; text-overflow: ellipsis !important; }"
         "div[data-testid='stTabs'] button[role='tab'][aria-selected='true'] { background-color: #1a365d !important; border: 1px solid #4da6ff !important; color: #ffffff !important; box-shadow: 0 2px 6px rgba(77, 166, 255, 0.25) !important; }"
         "div[data-testid='stTabs'] button[role='tab'][aria-selected='true'] p { font-weight: 700 !important; color: #ffffff !important; }"
         "div[data-testid='stTabs'] div[data-baseweb='tab-highlight'] { display: none !important; }"
@@ -63,6 +63,7 @@ def check_password():
 
 check_password()
 
+# Paparkan tajuk utama dengan jelas di bahagian paling atas
 st.markdown("<div class='header-title'>💰 Money Manager</div>", unsafe_allow_html=True)
 
 conn = st.connection("gsheets", type=GSheetsConnection)
