@@ -721,48 +721,71 @@ with tab_analytics:
                             },
                         )
 
-            with sub_trend:
+                        with sub_trend:
                 trend_df = build_monthly_cashflow_trend(df_expenses, df_income)
                 if trend_df.empty:
                     st.info("Not enough monthly history to display a trend yet.")
                 else:
                     fig_trend = go.Figure()
                     fig_trend.add_trace(
-                        go.Scatter(
+                        go.Bar(
                             x=trend_df["Month"],
                             y=trend_df["Income (RM)"],
-                            mode="lines+markers",
                             name="Income",
-                            line=dict(color=COLORS["income"], width=2.5),
+                            marker_color=COLORS["income"],
+                            text=trend_df["Income (RM)"].apply(lambda v: f"RM {v:,.0f}" if v > 0 else ""),
+                            textposition="outside",
+                            textfont=dict(color="#f8fafc", size=11),
                             hovertemplate="Month: %{x}<br>Income: RM %{y:,.2f}<extra></extra>",
                         )
                     )
                     fig_trend.add_trace(
-                        go.Scatter(
+                        go.Bar(
                             x=trend_df["Month"],
                             y=trend_df["Expenses (RM)"],
-                            mode="lines+markers",
                             name="Expenses",
-                            line=dict(color=COLORS["expense"], width=2.5),
-                            fill="tozeroy",
-                            fillcolor="rgba(245, 158, 11, 0.14)",
+                            marker_color=COLORS["expense"],
+                            text=trend_df["Expenses (RM)"].apply(lambda v: f"RM {v:,.0f}" if v > 0 else ""),
+                            textposition="outside",
+                            textfont=dict(color="#f8fafc", size=11),
                             hovertemplate="Month: %{x}<br>Expenses: RM %{y:,.2f}<extra></extra>",
                         )
                     )
+                    max_val = max(
+                        float(trend_df["Income (RM)"].max()),
+                        float(trend_df["Expenses (RM)"].max()),
+                        1.0,
+                    )
                     fig_trend.update_layout(
+                        barmode="group",
+                        bargap=0.25,
+                        bargroupgap=0.1,
                         title=dict(text="Monthly Income vs Expenses", font=dict(color="#f8fafc", size=15)),
-                        xaxis_title="Month",
-                        yaxis_title="Amount (RM)",
+                        xaxis_title="",
+                        yaxis_title="RM",
                         paper_bgcolor="rgba(15, 23, 42, 0.82)",
                         plot_bgcolor="rgba(0, 0, 0, 0)",
                         font=dict(color="#f8fafc", size=12),
-                        xaxis=dict(gridcolor="rgba(148, 163, 184, 0.15)"),
-                        yaxis=dict(gridcolor="rgba(148, 163, 184, 0.15)"),
-                        margin=dict(t=45, b=30, l=15, r=15),
+                        xaxis=dict(
+                            type="category",
+                            fixedrange=True,
+                            gridcolor="rgba(148, 163, 184, 0.15)",
+                        ),
+                        yaxis=dict(
+                            fixedrange=True,
+                            range=[0, max_val * 1.2],
+                            gridcolor="rgba(148, 163, 184, 0.15)",
+                        ),
+                        margin=dict(t=50, b=30, l=15, r=15),
                         legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
-                        height=330,
+                        height=340,
                     )
-                    st.plotly_chart(fig_trend, use_container_width=True)
+                    st.plotly_chart(
+                        fig_trend,
+                        use_container_width=True,
+                        config={"displayModeBar": False},
+                    )
+
 
 # --- TAB 4: GOALS ---
 with tab_goals:
