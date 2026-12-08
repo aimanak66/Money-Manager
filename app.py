@@ -707,7 +707,8 @@ with tab_analytics:
                             legend=dict(orientation="h", yanchor="bottom", y=-0.25, xanchor="center", x=0.5),
                             height=340,
                         )
-                        st.plotly_chart(fig_donut, use_container_width=True)
+                        st.plotly_chart(fig_donut, use_container_width=True
+                                       config={"displayModeBar": False})
 
                     with c_table:
                         st.dataframe(
