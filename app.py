@@ -21,12 +21,12 @@ from analytics import (
     build_category_breakdown,
     build_monthly_cashflow_trend,
     compute_budget_status,
+    compute_daily_safe_to_spend,
     compute_financial_summary,
     filter_transactions,
     format_category_icon,
-    split_income_expenses,
-    compute_daily_safe_to_spend,
     get_recent_transactions,
+    split_income_expenses,
 )
 from services import (
     fetch_image_as_data_uri,
