@@ -65,7 +65,7 @@ def check_password() -> None:
             """
             <div class="login-card">
                 <div class="login-title">💰 Money Manager</div>
-                <div class="login-subtitle">Enter your security PIN to continue</div>
+                <div class="login-subtitle">Demo Mode — Enter PIN: <b>1234</b></div>
             </div>
             """,
             unsafe_allow_html=True,
