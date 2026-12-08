@@ -1,8 +1,7 @@
 """Pure business logic for financial summaries, filtering, and analytics."""
+from __future__ import annotations
 import calendar
 import datetime
-from __future__ import annotations
-
 from typing import Dict, Tuple
 import pandas as pd
 
