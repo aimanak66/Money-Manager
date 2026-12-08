@@ -721,7 +721,7 @@ with tab_analytics:
                             },
                         )
 
-                        with sub_trend:
+            with sub_trend:
                 trend_df = build_monthly_cashflow_trend(df_expenses, df_income)
                 if trend_df.empty:
                     st.info("Not enough monthly history to display a trend yet.")
