@@ -19,7 +19,11 @@ from analytics import (
     EXPENSE_COLUMNS,
     INCOME_CATEGORIES,
     build_category_breakdown,
+    build_cumulative_spending,
+    build_mom_category_comparison,
     build_monthly_cashflow_trend,
+    build_savings_allocation,
+    build_weekday_spending,
     compute_budget_status,
     compute_daily_safe_to_spend,
     compute_financial_summary,
@@ -41,6 +45,8 @@ from styles import COLORS, apply_custom_background, inject_base_styles, render_k
 # 1. Page configuration must be the first Streamlit command
 st.set_page_config(page_title="Money Manager", page_icon="💰", layout="wide")
 inject_base_styles()
+
+PLOTLY_CONFIG = {"displayModeBar": False}
 
 
 # 2. Authentication
@@ -495,6 +501,7 @@ elif menu == "Customize Background":
             else:
                 st.sidebar.error(err_msg)
 
+# Lock App button at bottom of sidebar
 st.sidebar.divider()
 if st.sidebar.button("🔒 Lock App", use_container_width=True):
     st.session_state["authenticated"] = False
@@ -570,7 +577,7 @@ with tab_home:
             },
         )
 
-# --- TAB 2: HISTORY (Safe Filter/Export + Dedicated Edit Mode) ---
+# --- TAB 2: HISTORY ---
 with tab_tx:
     st.markdown('<div class="section-banner">Transaction History</div>', unsafe_allow_html=True)
     sub_view, sub_edit = st.tabs(["Search & Export", "Edit Records"])
@@ -655,7 +662,7 @@ with tab_tx:
             else:
                 st.error(err_msg)
 
-# --- TAB 3: ANALYTICS (Interactive Dark-Theme Plotly Charts) ---
+# --- TAB 3: ANALYTICS (5 Smartphone-Friendly Interactive Charts) ---
 with tab_analytics:
     st.markdown('<div class="section-banner">Spending Analytics</div>', unsafe_allow_html=True)
     if df_expenses.empty or "Date" not in df_expenses.columns:
@@ -673,15 +680,25 @@ with tab_analytics:
         if not month_list:
             st.info("No valid date records available.")
         else:
-            sel_month = st.selectbox("Select Month", month_list, key="analytics_month")
+            ctrl1, ctrl2 = st.columns([1, 1.4])
+            sel_month = ctrl1.selectbox("Select Month", month_list, key="analytics_month")
+            chart_view = ctrl2.selectbox(
+                "Select Chart View",
+                [
+                    "Category Breakdown",
+                    "Monthly Income vs Expenses",
+                    "Budget Pace (Cumulative)",
+                    "Spending by Day of Week",
+                    "This Month vs Last Month",
+                ],
+                key="analytics_chart_view",
+            )
+
             cat_sum = build_category_breakdown(df_expenses, sel_month)
             total_sel_month = float(cat_sum["Amount (RM)"].sum()) if not cat_sum.empty else 0.0
-
             render_kpi_card(f"Total Expenses ({sel_month})", f"RM {total_sel_month:,.2f}", COLORS["expense"])
 
-            sub_cat, sub_trend = st.tabs(["Category Breakdown", "Monthly Cashflow Trend"])
-
-            with sub_cat:
+            if chart_view == "Category Breakdown":
                 if cat_sum.empty or total_sel_month <= 0:
                     st.info(f"No expenses recorded for {sel_month}.")
                 else:
@@ -707,8 +724,7 @@ with tab_analytics:
                             legend=dict(orientation="h", yanchor="bottom", y=-0.25, xanchor="center", x=0.5),
                             height=340,
                         )
-                        st.plotly_chart(fig_donut, use_container_width=True,
-                                       config={"displayModeBar": False})
+                        st.plotly_chart(fig_donut, use_container_width=True, config=PLOTLY_CONFIG)
 
                     with c_table:
                         st.dataframe(
@@ -722,7 +738,7 @@ with tab_analytics:
                             },
                         )
 
-            with sub_trend:
+            elif chart_view == "Monthly Income vs Expenses":
                 trend_df = build_monthly_cashflow_trend(df_expenses, df_income)
                 if trend_df.empty:
                     st.info("Not enough monthly history to display a trend yet.")
@@ -767,26 +783,135 @@ with tab_analytics:
                         paper_bgcolor="rgba(15, 23, 42, 0.82)",
                         plot_bgcolor="rgba(0, 0, 0, 0)",
                         font=dict(color="#f8fafc", size=12),
-                        xaxis=dict(
-                            type="category",
-                            fixedrange=True,
-                            gridcolor="rgba(148, 163, 184, 0.15)",
-                        ),
-                        yaxis=dict(
-                            fixedrange=True,
-                            range=[0, max_val * 1.2],
-                            gridcolor="rgba(148, 163, 184, 0.15)",
-                        ),
+                        xaxis=dict(type="category", fixedrange=True, gridcolor="rgba(148, 163, 184, 0.15)"),
+                        yaxis=dict(fixedrange=True, range=[0, max_val * 1.2], gridcolor="rgba(148, 163, 184, 0.15)"),
                         margin=dict(t=50, b=30, l=15, r=15),
                         legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
                         height=340,
                     )
-                    st.plotly_chart(
-                        fig_trend,
-                        use_container_width=True,
-                        config={"displayModeBar": False},
-                    )
+                    st.plotly_chart(fig_trend, use_container_width=True, config=PLOTLY_CONFIG)
 
+            elif chart_view == "Budget Pace (Cumulative)":
+                cum_df = build_cumulative_spending(df_expenses, sel_month)
+                if cum_df.empty:
+                    st.info(f"No daily expense records found for {sel_month}.")
+                else:
+                    fig_cum = go.Figure()
+                    fig_cum.add_trace(
+                        go.Scatter(
+                            x=cum_df["Day"],
+                            y=cum_df["Cumulative (RM)"],
+                            mode="lines+markers",
+                            name="Cumulative Spend",
+                            line=dict(color=COLORS["expense"], width=3),
+                            fill="tozeroy",
+                            fillcolor="rgba(245, 158, 11, 0.16)",
+                            hovertemplate="Day %{x}<br>Total Spent: RM %{y:,.2f}<extra></extra>",
+                        )
+                    )
+                    fig_cum.add_hline(
+                        y=current_budget_limit,
+                        line_dash="dash",
+                        line_color=COLORS["negative"],
+                        annotation_text=f"Budget Limit: RM {current_budget_limit:,.0f}",
+                        annotation_position="top left",
+                        annotation_font=dict(color="#fca5a5", size=11),
+                    )
+                    y_top = max(float(cum_df["Cumulative (RM)"].max()), current_budget_limit) * 1.15
+                    fig_cum.update_layout(
+                        title=dict(text=f"Cumulative Spending vs Budget ({sel_month})", font=dict(color="#f8fafc", size=15)),
+                        xaxis_title="Day of Month",
+                        yaxis_title="RM",
+                        paper_bgcolor="rgba(15, 23, 42, 0.82)",
+                        plot_bgcolor="rgba(0, 0, 0, 0)",
+                        font=dict(color="#f8fafc", size=12),
+                        xaxis=dict(fixedrange=True, dtick=5, gridcolor="rgba(148, 163, 184, 0.15)"),
+                        yaxis=dict(fixedrange=True, range=[0, y_top], gridcolor="rgba(148, 163, 184, 0.15)"),
+                        margin=dict(t=50, b=35, l=15, r=15),
+                        showlegend=False,
+                        height=340,
+                    )
+                    st.plotly_chart(fig_cum, use_container_width=True, config=PLOTLY_CONFIG)
+
+            elif chart_view == "Spending by Day of Week":
+                wk_df = build_weekday_spending(df_expenses, sel_month)
+                if wk_df.empty or float(wk_df["Amount (RM)"].sum()) <= 0:
+                    st.info(f"No spending data by weekday for {sel_month}.")
+                else:
+                    max_day_val = float(wk_df["Amount (RM)"].max())
+                    bar_colors = [
+                        COLORS["negative"] if v == max_day_val and v > 0 else COLORS["income"]
+                        for v in wk_df["Amount (RM)"]
+                    ]
+                    fig_wk = go.Figure(
+                        go.Bar(
+                            x=wk_df["Day"],
+                            y=wk_df["Amount (RM)"],
+                            marker_color=bar_colors,
+                            text=wk_df["Amount (RM)"].apply(lambda v: f"RM {v:,.0f}" if v > 0 else ""),
+                            textposition="outside",
+                            textfont=dict(color="#f8fafc", size=11),
+                            hovertemplate="%{x}: RM %{y:,.2f}<extra></extra>",
+                        )
+                    )
+                    fig_wk.update_layout(
+                        title=dict(text=f"Spending by Day of Week ({sel_month})", font=dict(color="#f8fafc", size=15)),
+                        xaxis_title="",
+                        yaxis_title="RM",
+                        paper_bgcolor="rgba(15, 23, 42, 0.82)",
+                        plot_bgcolor="rgba(0, 0, 0, 0)",
+                        font=dict(color="#f8fafc", size=12),
+                        xaxis=dict(fixedrange=True, gridcolor="rgba(148, 163, 184, 0.15)"),
+                        yaxis=dict(fixedrange=True, range=[0, max(max_day_val * 1.22, 1.0)], gridcolor="rgba(148, 163, 184, 0.15)"),
+                        margin=dict(t=50, b=30, l=15, r=15),
+                        height=340,
+                    )
+                    st.plotly_chart(fig_wk, use_container_width=True, config=PLOTLY_CONFIG)
+                    top_day = wk_df.loc[wk_df["Amount (RM)"].idxmax(), "Day"]
+                    st.caption(f"Highest spending day in {sel_month}: **{top_day}** (RM {max_day_val:,.2f}).")
+
+            elif chart_view == "This Month vs Last Month":
+                mom_df, prev_month = build_mom_category_comparison(df_expenses, sel_month)
+                if mom_df.empty:
+                    st.info("Not enough data to compare with the previous month.")
+                else:
+                    fig_mom = go.Figure()
+                    fig_mom.add_trace(
+                        go.Bar(
+                            y=mom_df["Category"],
+                            x=mom_df["Previous (RM)"],
+                            name=prev_month,
+                            orientation="h",
+                            marker_color="rgba(148, 163, 184, 0.65)",
+                            hovertemplate="%{y} (" + prev_month + "): RM %{x:,.2f}<extra></extra>",
+                        )
+                    )
+                    fig_mom.add_trace(
+                        go.Bar(
+                            y=mom_df["Category"],
+                            x=mom_df["Current (RM)"],
+                            name=sel_month,
+                            orientation="h",
+                            marker_color=COLORS["expense"],
+                            hovertemplate="%{y} (" + sel_month + "): RM %{x:,.2f}<extra></extra>",
+                        )
+                    )
+                    chart_h = max(320, len(mom_df) * 52 + 80)
+                    fig_mom.update_layout(
+                        barmode="group",
+                        title=dict(text=f"Category Comparison: {sel_month} vs {prev_month}", font=dict(color="#f8fafc", size=15)),
+                        xaxis_title="RM",
+                        yaxis_title="",
+                        paper_bgcolor="rgba(15, 23, 42, 0.82)",
+                        plot_bgcolor="rgba(0, 0, 0, 0)",
+                        font=dict(color="#f8fafc", size=12),
+                        xaxis=dict(fixedrange=True, gridcolor="rgba(148, 163, 184, 0.15)"),
+                        yaxis=dict(fixedrange=True),
+                        margin=dict(t=55, b=30, l=10, r=15),
+                        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
+                        height=chart_h,
+                    )
+                    st.plotly_chart(fig_mom, use_container_width=True, config=PLOTLY_CONFIG)
 
 # --- TAB 4: GOALS ---
 with tab_goals:
@@ -815,16 +940,40 @@ with tab_assets:
     c1, c2 = st.columns(2)
     with c1:
         render_kpi_card("Total Savings", f"RM {summary['total_savings']:,.2f}", COLORS["positive"])
-        if df_savings.empty:
+        alloc_df = build_savings_allocation(df_savings)
+        if alloc_df.empty:
             st.info("No savings platforms added yet.")
         else:
+            fig_sav = px.pie(
+                alloc_df,
+                values="Balance (RM)",
+                names="Platform",
+                hole=0.5,
+                color_discrete_sequence=px.colors.qualitative.Prism,
+            )
+            fig_sav.update_traces(
+                textposition="inside",
+                textinfo="percent",
+                hovertemplate="<b>%{label}</b><br>RM %{value:,.2f} (%{percent})<extra></extra>",
+            )
+            fig_sav.update_layout(
+                title=dict(text="Savings Allocation", font=dict(color="#f8fafc", size=14)),
+                paper_bgcolor="rgba(15, 23, 42, 0.82)",
+                plot_bgcolor="rgba(0, 0, 0, 0)",
+                font=dict(color="#f8fafc", size=12),
+                margin=dict(t=40, b=15, l=10, r=10),
+                legend=dict(orientation="h", yanchor="bottom", y=-0.25, xanchor="center", x=0.5),
+                height=300,
+            )
+            st.plotly_chart(fig_sav, use_container_width=True, config=PLOTLY_CONFIG)
             st.dataframe(
-                df_savings.rename(columns={"Savings Amount (RM)": "Balance (RM)"}),
+                alloc_df,
                 hide_index=True,
                 use_container_width=True,
                 column_config={
                     "Platform": "Platform",
                     "Balance (RM)": st.column_config.NumberColumn("Balance (RM)", format="RM %.2f"),
+                    "Share (%)": st.column_config.NumberColumn("Share (%)", format="%.1f%%"),
                 },
             )
     with c2:
