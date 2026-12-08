@@ -25,6 +25,8 @@ from analytics import (
     filter_transactions,
     format_category_icon,
     split_income_expenses,
+    compute_daily_safe_to_spend,
+    get_recent_transactions,
 )
 from services import (
     fetch_image_as_data_uri,
@@ -493,6 +495,11 @@ elif menu == "Customize Background":
             else:
                 st.sidebar.error(err_msg)
 
+st.sidebar.divider()
+if st.sidebar.button("🔒 Lock App", use_container_width=True):
+    st.session_state["authenticated"] = False
+    st.rerun()
+
 # Apply background & render header
 apply_custom_background(active_bg_source, active_overlay)
 st.markdown(
@@ -530,8 +537,38 @@ with tab_home:
         st.success(f"Budget On Track: {pct:.1f}% (Remaining: RM {rem:,.2f})")
     st.progress(min(pct / 100.0, 1.0))
 
+    # Daily Safe-to-Spend Card
+    daily_info = compute_daily_safe_to_spend(rem)
+    daily_color = COLORS["positive"] if rem > 0 else COLORS["negative"]
+    render_kpi_card(
+        f"Daily Safe-to-Spend ({daily_info['days_left']} days left)",
+        f"RM {daily_info['daily_limit']:,.2f} / day",
+        daily_color,
+    )
+
     if st.button("New Transaction", use_container_width=True, type="primary"):
         quick_add_modal()
+
+    # Recent Activity (Last 5 Transactions)
+    st.markdown(
+        '<div class="section-banner" style="margin-top: 14px;">Recent Activity (Last 5)</div>',
+        unsafe_allow_html=True,
+    )
+    recent_tx = get_recent_transactions(df_all_records, limit=5)
+    if recent_tx.empty:
+        st.info("No recent transactions yet.")
+    else:
+        st.dataframe(
+            recent_tx,
+            hide_index=True,
+            use_container_width=True,
+            column_config={
+                "Date": "Date",
+                "Category": "Category",
+                "Amount (RM)": st.column_config.NumberColumn("Amount (RM)", format="RM %.2f"),
+                "Note": "Note",
+            },
+        )
 
 # --- TAB 2: HISTORY (Safe Filter/Export + Dedicated Edit Mode) ---
 with tab_tx:
