@@ -1,5 +1,6 @@
 """Pure business logic for financial summaries, filtering, and analytics."""
-
+import calendar
+import datetime
 from __future__ import annotations
 
 from typing import Dict, Tuple
@@ -191,3 +192,27 @@ def build_monthly_cashflow_trend(
     inc_m = _monthly_agg(df_income, "Income (RM)")
     merged = pd.merge(exp_m, inc_m, on="Month", how="outer").fillna(0.0)
     return merged.sort_values(by="Month").reset_index(drop=True)
+
+def compute_daily_safe_to_spend(
+    remaining_budget: float, today: datetime.date | None = None
+) -> Dict[str, object]:
+    """Calculate how much can safely be spent per day for the rest of the month."""
+    ref_date = today or datetime.date.today()
+    days_in_month = calendar.monthrange(ref_date.year, ref_date.month)[1]
+    days_left = max(days_in_month - ref_date.day + 1, 1)  # termasuk hari ini
+    daily_limit = max(float(remaining_budget), 0.0) / days_left
+    return {"daily_limit": daily_limit, "days_left": days_left}
+
+def get_recent_transactions(df_all: pd.DataFrame, limit: int = 5) -> pd.DataFrame:
+    """Return the most recent transactions sorted by latest date and entry order."""
+    if df_all.empty:
+        return pd.DataFrame(columns=["Date", "Category", "Amount (RM)", "Note"])
+
+    recent = df_all.copy()
+    recent["Category"] = recent["Category"].apply(format_category_icon)
+    recent["_sort_date"] = pd.to_datetime(recent["Date"], errors="coerce")
+    recent["_row_order"] = range(len(recent))
+    recent = recent.sort_values(
+        by=["_sort_date", "_row_order"], ascending=[False, False], na_position="last"
+    ).head(limit)
+    return recent[["Date", "Category", "Amount (RM)", "Note"]].reset_index(drop=True)
